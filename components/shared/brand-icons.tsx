@@ -1,7 +1,5 @@
 import type { SVGProps } from "react";
 
-/** Solid brand marks (currentColor). lucide-react dropped brand glyphs. */
-
 export function GithubIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...props}>
