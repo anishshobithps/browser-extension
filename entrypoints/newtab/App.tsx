@@ -1,41 +1,27 @@
-import { LogoIcon } from "@/components/shared/logo-icon";
-import { PageLayout, Content } from "@/components/layouts/page";
-import { DecorIcon, FullWidthDivider } from "@/components/ui/border";
-import { Divider } from "@/components/ui/divider";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { TopBar } from "@/components/newtab/top-bar";
+import { Dashboard } from "@/components/newtab/dashboard";
+import { EditModeProvider } from "@/components/newtab/edit-mode";
 
 function App() {
   return (
-    <PageLayout>
-      <Content className="flex min-h-screen flex-col items-center justify-center">
-        <div className="relative flex w-full flex-col">
-          {/* top rail — 2 full-width borders + hatch + 4 decor icons */}
-          <div className="relative w-full">
-            <FullWidthDivider position="top" />
-            <FullWidthDivider position="bottom" />
-            <DecorIcon position="top-left" />
-            <DecorIcon position="top-right" />
-            <DecorIcon position="bottom-left" />
-            <DecorIcon position="bottom-right" />
-            <Divider borderTop={false} borderBottom={false} />
-          </div>
+    <EditModeProvider>
+      <TooltipProvider delayDuration={200}>
+        <div className="relative flex h-[100svh] w-full flex-col overflow-hidden bg-background text-foreground">
+          <div className="pointer-events-none absolute inset-0 z-0 bg-[linear-gradient(to_right,var(--grid-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--grid-line)_1px,transparent_1px)] bg-size-[64px_64px]" />
 
-          <div className="flex items-center justify-center py-20 sm:py-24">
-            <LogoIcon size={112} />
-          </div>
+          <div className="relative z-10 flex h-full min-h-0 flex-col">
+            <div className="shrink-0 border-b border-border">
+              <TopBar />
+            </div>
 
-          {/* bottom rail — 2 full-width borders + hatch + 4 decor icons */}
-          <div className="relative w-full">
-            <FullWidthDivider position="top" />
-            <FullWidthDivider position="bottom" />
-            <DecorIcon position="top-left" />
-            <DecorIcon position="top-right" />
-            <DecorIcon position="bottom-left" />
-            <DecorIcon position="bottom-right" />
-            <Divider borderTop={false} borderBottom={false} />
+            <main className="min-h-0 flex-1 overflow-y-auto p-2 sm:p-3">
+              <Dashboard />
+            </main>
           </div>
         </div>
-      </Content>
-    </PageLayout>
+      </TooltipProvider>
+    </EditModeProvider>
   );
 }
 
