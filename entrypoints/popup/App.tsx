@@ -24,7 +24,7 @@ const actions: Action[] = [
     label: "Settings",
     hint: "Widgets, quick links, bangs, WakaTime",
     Icon: Settings,
-    onClick: openOptions,
+    onClick: () => openOptions(),
   },
 ];
 

@@ -1,5 +1,4 @@
 import type { ComponentType, SVGProps } from "react";
-import { SiDevdotto, SiLobsters, SiYcombinator } from "react-icons/si";
 import {
   Cloud,
   CloudDrizzle,
@@ -12,16 +11,9 @@ import {
   Moon,
   Sun,
 } from "lucide-react";
-import type { SourceId } from "@/lib/news";
 import type { WeatherIcon } from "@/lib/weather";
 
 type IconType = ComponentType<SVGProps<SVGSVGElement>>;
-
-export const SOURCE_ICON: Record<SourceId, IconType> = {
-  hackernews: SiYcombinator,
-  devto: SiDevdotto,
-  lobsters: SiLobsters,
-};
 
 export function weatherIcon(icon: WeatherIcon, isDay: boolean): IconType {
   switch (icon) {

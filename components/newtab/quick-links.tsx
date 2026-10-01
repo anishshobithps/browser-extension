@@ -1,50 +1,48 @@
 import { LayoutGrid, Settings2 } from "lucide-react";
-import { openOptions } from "@/lib/open-options";
 import { useSettings } from "@/hooks/use-settings";
+import { useEditMode } from "@/components/newtab/edit-mode";
 import { LinkIcon } from "@/components/shared/link-icons";
 import { ScrollFade } from "@/components/newtab/scroll-fade";
-import { WidgetCard, WidgetHeader, WidgetBody } from "@/components/newtab/widget-card";
+import { WidgetCard, WidgetBody, WidgetMessage } from "@/components/newtab/widget-card";
 import { Button } from "@/components/ui/button";
 
+/** No header chrome — this widget is meant to read as a pure launcher, the
+ *  fastest-scanning thing on the dashboard. `Configure` only appears on
+ *  hover/focus, but the widget still carries a real (visually-hidden)
+ *  heading so it shows up correctly in the page's structure. */
 export function QuickLinks({ className }: { className?: string }) {
   const { settings } = useSettings();
+  const { configure } = useEditMode();
   const links = settings.quickLinks;
 
   return (
     <WidgetCard className={className}>
-      <WidgetHeader
-        icon={<LayoutGrid />}
-        title="Quick Links"
-        action={
-          <Button
-            variant="outline"
-            size="icon-xs"
-            onClick={openOptions}
-            aria-label="Edit quick links"
-          >
-            <Settings2 />
-          </Button>
-        }
-      />
-      {/* Column count follows the widget's own width, it is user-resizable. */}
-      <WidgetBody className="@container">
+      <WidgetBody className="@container group/quicklinks relative">
+        <h2 className="sr-only">Quick links</h2>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon-xs"
+          onClick={() => configure("quicklinks")}
+          aria-label="Configure quick links"
+          className="absolute top-2 right-2 z-10 bg-background opacity-0 transition-opacity duration-150 ease-out group-hover/quicklinks:opacity-100 group-focus-within/quicklinks:opacity-100 focus-visible:opacity-100"
+        >
+          <Settings2 />
+        </Button>
+
         {links.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-8 text-center">
-            <LayoutGrid className="size-8 text-muted-foreground/40" />
-            <div className="space-y-1">
-              <p className="font-display text-sm font-semibold tracking-tight">
-                No links yet
-              </p>
-              <p className="text-balance text-xs text-muted-foreground">
-                Pin the sites you visit most for one-click access.
-              </p>
-            </div>
-            <Button size="sm" variant="outline" onClick={openOptions}>
-              <Settings2 className="size-3.5" /> Add links
-            </Button>
-          </div>
+          <WidgetMessage
+            icon={<LayoutGrid />}
+            title="No links yet"
+            description="Pin the sites you visit most for one-click access."
+            action={
+              <Button size="sm" variant="outline" onClick={() => configure("quicklinks")}>
+                <Settings2 className="size-3.5" /> Add links
+              </Button>
+            }
+          />
         ) : (
-          <ScrollFade viewportClassName="p-3">
+          <ScrollFade viewportClassName="p-3 pt-10">
             <div className="grid grid-cols-3 gap-2 @[18rem]:grid-cols-4 @[28rem]:grid-cols-5 @[40rem]:grid-cols-6">
               {links.map((link) => (
                 <Button
@@ -62,7 +60,7 @@ export function QuickLinks({ className }: { className?: string }) {
                     <LinkIcon
                       url={link.url}
                       label={link.label}
-                      className="size-5 text-foreground/80 transition-colors group-hover:text-brand-text"
+                      className="size-5 text-foreground/80 transition-colors duration-150 ease-out group-hover:text-brand-text"
                     />
                     <span className="max-w-full truncate text-xs text-muted-foreground group-hover:text-foreground">
                       {link.label}

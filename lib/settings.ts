@@ -1,4 +1,6 @@
 import { DEFAULT_LAYOUT, type DashboardItem } from "./dashboard";
+import type { PlatformId } from "./platforms";
+import { SOURCE_IDS, type SourceId } from "./news";
 
 export interface Bang {
   prefix: string;
@@ -12,6 +14,15 @@ export interface QuickLink {
   url: string;
 }
 
+/** One configured social/developer identity. Order is display order — the
+ *  status line and popup both render profiles in this array's order. */
+export interface Profile {
+  id: string;
+  platform: PlatformId;
+  handle: string;
+  enabled: boolean;
+}
+
 export interface Settings {
   bangs: Bang[];
   quickLinks: QuickLink[];
@@ -20,6 +31,10 @@ export interface Settings {
   displayName: string;
   /** Placed widgets + their grid geometry. */
   dashboard: DashboardItem[];
+  /** Configured social/developer identities, in display order. */
+  profiles: Profile[];
+  /** Which news sources the News widget fetches and shows. */
+  newsSources: SourceId[];
 }
 
 export const DEFAULT_BANGS: Bang[] = [
@@ -54,10 +69,10 @@ const DEFAULTS: Settings = {
   wakatimeApiKey: "",
   displayName: "",
   dashboard: DEFAULT_LAYOUT,
+  profiles: [],
+  newsSources: SOURCE_IDS,
 };
 
-/** Structural check, keeps a malformed or stale stored layout from crashing
- *  the grid. Unknown widget types are tolerated here and filtered at render. */
 function isDashboard(value: unknown): value is DashboardItem[] {
   return (
     Array.isArray(value) &&
@@ -70,24 +85,58 @@ function isDashboard(value: unknown): value is DashboardItem[] {
   );
 }
 
+/**
+ * Deliberately doesn't check `isPlatformId` here: a profile whose platform
+ * was later removed from the registry should still show up (with a neutral
+ * fallback icon, handled where it renders) and stay removable, not silently
+ * wipe every other saved profile because one no longer matches.
+ */
+function isProfiles(value: unknown): value is Profile[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (it) =>
+        it &&
+        typeof it.id === "string" &&
+        typeof it.platform === "string" &&
+        typeof it.handle === "string" &&
+        typeof it.enabled === "boolean",
+    )
+  );
+}
+
+function isSourceIdList(value: unknown): value is SourceId[] {
+  return Array.isArray(value) && value.every((v) => SOURCE_IDS.includes(v));
+}
+
+/**
+ * One loose-but-typed check per field, each falling back to that field's own
+ * default on a missing or malformed value — a stale or hand-edited stored
+ * settings object never crashes the dashboard, it just quietly drops the one
+ * field that doesn't parse. Adding a setting is one field on `Settings` +
+ * `DEFAULTS` and one line here.
+ */
+const VALIDATORS: { [K in keyof Settings]: (value: unknown) => Settings[K] | undefined } = {
+  bangs: (v) => (Array.isArray(v) ? (v as Bang[]) : undefined),
+  quickLinks: (v) => (Array.isArray(v) ? (v as QuickLink[]) : undefined),
+  wakatimeApiKey: (v) => (typeof v === "string" ? v : undefined),
+  displayName: (v) => (typeof v === "string" ? v : undefined),
+  dashboard: (v) => (isDashboard(v) ? v : undefined),
+  profiles: (v) => (isProfiles(v) ? v : undefined),
+  newsSources: (v) => (isSourceIdList(v) ? v : undefined),
+};
+
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULTS;
-    const parsed = JSON.parse(raw) as Partial<Settings>;
-    return {
-      bangs: Array.isArray(parsed.bangs) ? parsed.bangs : DEFAULT_BANGS,
-      quickLinks: Array.isArray(parsed.quickLinks)
-        ? parsed.quickLinks
-        : DEFAULT_QUICK_LINKS,
-      wakatimeApiKey:
-        typeof parsed.wakatimeApiKey === "string" ? parsed.wakatimeApiKey : "",
-      displayName:
-        typeof parsed.displayName === "string" ? parsed.displayName : "",
-      dashboard: isDashboard(parsed.dashboard)
-        ? parsed.dashboard
-        : DEFAULT_LAYOUT,
-    };
+    const parsed = JSON.parse(raw) as Partial<Record<keyof Settings, unknown>>;
+    const next = { ...DEFAULTS };
+    for (const key of Object.keys(VALIDATORS) as (keyof Settings)[]) {
+      const value = VALIDATORS[key](parsed[key]);
+      if (value !== undefined) Object.assign(next, { [key]: value });
+    }
+    return next;
   } catch {
     return DEFAULTS;
   }

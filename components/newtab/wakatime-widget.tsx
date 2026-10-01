@@ -5,13 +5,15 @@ import {
   Maximize2,
   RefreshCw,
   Settings2,
+  ShieldAlert,
   Trophy,
   WifiOff,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { MINUTE } from "@/lib/cache";
 import { categoricalPalette } from "@/lib/color";
-import { openOptions } from "@/lib/open-options";
+import { updatedLabel } from "@/lib/format";
+import { HttpError } from "@/lib/http";
 import {
   dayLabel,
   fetchWakatime,
@@ -24,10 +26,12 @@ import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettings } from "@/hooks/use-settings";
 import { useThemeMode } from "@/hooks/use-theme";
+import { useEditMode } from "@/components/newtab/edit-mode";
 import {
   WidgetCard,
   WidgetHeader,
   WidgetBody,
+  WidgetMessage,
 } from "@/components/newtab/widget-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -57,20 +61,23 @@ const BREAKDOWNS: Array<{ id: Breakdown; label: string }> = [
 
 export function WakatimeWidget({ className }: { className?: string }) {
   const { settings } = useSettings();
+  const { configure } = useEditMode();
   const apiKey = settings.wakatimeApiKey.trim();
 
+  // Only ever invoked while `enabled` (apiKey is set) — see the hook call.
   const fetcher = useCallback(
-    (signal: AbortSignal) =>
-      apiKey
-        ? fetchWakatime(apiKey, signal)
-        : Promise.reject(new Error("no key")),
+    (signal: AbortSignal) => fetchWakatime(apiKey, signal),
     [apiKey],
   );
-  const { data, loading, error, refresh } = useCachedResource<WakatimeStats>(
-    `wakatime:${apiKey.length}:${apiKey.slice(0, 3)}`,
-    30 * MINUTE,
-    fetcher,
-  );
+  const { data, loading, refreshing, error, refresh, updatedAt } =
+    useCachedResource<WakatimeStats>(
+      `wakatime:${apiKey.length}:${apiKey.slice(0, 3)}`,
+      30 * MINUTE,
+      fetcher,
+      { enabled: !!apiKey },
+    );
+  const unauthorized =
+    error instanceof HttpError && (error.status === 401 || error.status === 403);
 
   return (
     <WidgetCard className={className}>
@@ -82,43 +89,59 @@ export function WakatimeWidget({ className }: { className?: string }) {
           apiKey && (
             <>
               {data && <WakaDetail data={data} />}
-              <Button
-                variant="outline"
-                size="icon-xs"
-                onClick={refresh}
-                aria-label="Refresh stats"
-              >
-                <RefreshCw className={cn(loading && data && "animate-spin")} />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={refresh}
+                    aria-label="Refresh stats"
+                  >
+                    <RefreshCw className={cn(refreshing && "animate-spin")} />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{updatedLabel(updatedAt)}</TooltipContent>
+              </Tooltip>
             </>
           )
         }
       />
       <WidgetBody className="p-4">
         {!apiKey ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-6 text-center">
-            <Activity className="size-8 text-muted-foreground/40" />
-            <div className="space-y-1">
-              <p className="font-display text-sm font-semibold tracking-tight">
-                Track your coding time
-              </p>
-              <p className="text-balance text-xs text-muted-foreground">
-                Connect WakaTime to see hours, streaks, and languages here.
-              </p>
-            </div>
-            <Button size="sm" variant="outline" onClick={openOptions}>
-              <Settings2 className="size-3.5" /> Set API key
-            </Button>
-          </div>
+          <WidgetMessage
+            icon={<Activity />}
+            title="Track your coding time"
+            description="Connect WakaTime to see hours, streaks, and languages here."
+            action={
+              <Button size="sm" variant="outline" onClick={() => configure("wakatime")}>
+                <Settings2 className="size-3.5" /> Set API key
+              </Button>
+            }
+          />
         ) : loading && !data ? (
           <WakaSkeleton />
+        ) : unauthorized ? (
+          <WidgetMessage
+            icon={<ShieldAlert />}
+            title="WakaTime rejected this API key"
+            description="Double-check the key, then reconnect."
+            action={
+              <Button size="sm" variant="outline" onClick={() => configure("wakatime")}>
+                <Settings2 className="size-3.5" /> Update key
+              </Button>
+            }
+          />
         ) : error || !data ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-6 text-center">
-            <WifiOff className="size-6 text-muted-foreground/50" />
-            <p className="text-balance text-xs text-muted-foreground">
-              Couldn’t load. Check your API key.
-            </p>
-          </div>
+          <WidgetMessage
+            icon={<WifiOff />}
+            title="Couldn't load WakaTime"
+            description="Check your connection, then retry."
+            action={
+              <Button size="sm" variant="outline" onClick={refresh}>
+                <RefreshCw /> Retry
+              </Button>
+            }
+          />
         ) : (
           <WakaSummary data={data} />
         )}
@@ -260,7 +283,7 @@ function WakaDetail({ data }: { data: WakatimeStats }) {
       direction={isWide ? "right" : "bottom"}
     >
       <DrawerTrigger asChild>
-        <Button variant="outline" size="icon-xs" aria-label="View full stats">
+        <Button variant="ghost" size="icon-sm" aria-label="View full stats">
           <Maximize2 />
         </Button>
       </DrawerTrigger>
@@ -396,7 +419,7 @@ function SliceBars({ slices, empty }: { slices: WakaSlice[]; empty: string }) {
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full transition-[width] duration-500"
+                className="h-full rounded-full"
                 style={{
                   width: `${Math.max(s.percent, 1)}%`,
                   backgroundColor: color,
