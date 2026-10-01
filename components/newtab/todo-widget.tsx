@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { ListTodo, Plus, X } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/cn";
 import { ScrollFade } from "@/components/newtab/scroll-fade";
-import { WidgetCard, WidgetHeader, WidgetBody } from "@/components/newtab/widget-card";
+import { WidgetCard, WidgetHeader, WidgetBody, WidgetMessage } from "@/components/newtab/widget-card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -50,8 +51,18 @@ export function TodoWidget({ className }: { className?: string }) {
 
   const toggle = (id: string) =>
     setTodos((t) => t.map((x) => (x.id === id ? { ...x, done: !x.done } : x)));
-  const remove = (id: string) =>
+
+  const remove = (id: string) => {
+    const removed = todos.find((t) => t.id === id);
     setTodos((t) => t.filter((x) => x.id !== id));
+    if (!removed) return;
+    toast("Task removed.", {
+      action: {
+        label: "Undo",
+        onClick: () => setTodos((t) => [removed, ...t]),
+      },
+    });
+  };
 
   const remaining = todos.filter((t) => !t.done).length;
 
@@ -60,19 +71,16 @@ export function TodoWidget({ className }: { className?: string }) {
       <WidgetHeader
         icon={<ListTodo />}
         title="Tasks"
-        action={
-          <span className="font-mono text-xs text-muted-foreground tabular-nums">
-            {remaining} left
-          </span>
-        }
+        meta={todos.length > 0 ? `${remaining} left` : undefined}
       />
       <WidgetBody>
-        <form onSubmit={add} className="shrink-0 px-4 pt-3 pb-2">
+        <form onSubmit={add} className="shrink-0 px-4 pt-1 pb-3">
           <InputGroup>
             <InputGroupInput
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Add a task…"
+              aria-label="Add a task"
             />
             <InputGroupAddon align="inline-end">
               <InputGroupButton type="submit" aria-label="Add task">
@@ -83,17 +91,11 @@ export function TodoWidget({ className }: { className?: string }) {
         </form>
 
         {todos.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-8 text-center">
-            <ListTodo className="size-8 text-muted-foreground/40" />
-            <div className="space-y-1">
-              <p className="font-display text-sm font-semibold tracking-tight">
-                All clear
-              </p>
-              <p className="text-balance text-xs text-muted-foreground">
-                Add a task above to start your list.
-              </p>
-            </div>
-          </div>
+          <WidgetMessage
+            icon={<ListTodo />}
+            title="All clear"
+            description="Add a task above to start your list."
+          />
         ) : (
           <ScrollFade>
             <ul className="px-2 pb-1">
@@ -105,7 +107,7 @@ export function TodoWidget({ className }: { className?: string }) {
                   <Checkbox
                     checked={todo.done}
                     onCheckedChange={() => toggle(todo.id)}
-                    aria-label={todo.done ? "Mark undone" : "Mark done"}
+                    aria-label={todo.done ? `Mark "${todo.text}" as not done` : `Mark "${todo.text}" as done`}
                   />
                   <span
                     className={cn(
@@ -119,8 +121,8 @@ export function TodoWidget({ className }: { className?: string }) {
                     variant="outline"
                     size="icon-xs"
                     onClick={() => remove(todo.id)}
-                    aria-label="Delete task"
-                    className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive"
+                    aria-label={`Delete "${todo.text}"`}
+                    className="shrink-0 opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 group-focus-within:opacity-100 hover:text-destructive focus-visible:opacity-100"
                   >
                     <X />
                   </Button>

@@ -1,5 +1,6 @@
-import { useCallback } from "react";
-import { Check, LayoutDashboard, RotateCcw, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LayoutDashboard, Settings2, X } from "lucide-react";
+import { toast } from "sonner";
 import GridLayout, { useContainerWidth, type Layout } from "react-grid-layout";
 import { cn } from "@/lib/cn";
 import {
@@ -8,7 +9,10 @@ import {
   DASHBOARD_ROW_HEIGHT,
   DEFAULT_LAYOUT,
   addWidget,
+  nudge,
+  orderByPosition,
   removeWidget,
+  resizeItem,
   sameLayout,
   type DashboardItem,
 } from "@/lib/dashboard";
@@ -17,7 +21,8 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettings } from "@/hooks/use-settings";
 import type { Settings } from "@/lib/settings";
 import { useEditMode } from "@/components/newtab/edit-mode";
-import { AddWidgetSheet } from "@/components/newtab/add-widget";
+import { CustomizeBar } from "@/components/newtab/customize-bar";
+import { WidgetFrame } from "@/components/newtab/widget-frame";
 import { Button } from "@/components/ui/button";
 
 export function Dashboard() {
@@ -25,8 +30,106 @@ export function Dashboard() {
   const { settings, update } = useSettings();
   const items = settings.dashboard.filter((it) => isWidgetType(it.i));
 
-  if (!isDesktop) return <StackedDashboard items={items} />;
+  if (!isDesktop) return <StackedDashboard items={items} settings={settings} update={update} />;
   return <GridDashboard items={items} settings={settings} update={update} />;
+}
+
+/**
+ * The add/remove/reset/cancel behavior Customize mode needs, shared between
+ * the grid (desktop) and stacked (mobile) dashboards — only drag, resize,
+ * and the blueprint are grid-specific. A ref mirrors `settings` so toast
+ * "Undo" actions (created once, clicked later) always act on the latest
+ * saved layout rather than whatever it was the moment the toast appeared.
+ */
+function useCustomizeActions(settings: Settings, update: (next: Settings) => void) {
+  const { editing, setEditing, announce } = useEditMode();
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  const [snapshot, setSnapshot] = useState<DashboardItem[] | null>(null);
+  const [barMounted, setBarMounted] = useState(editing);
+  const [barVisible, setBarVisible] = useState(false);
+
+  useEffect(() => {
+    if (editing) {
+      setSnapshot(settingsRef.current.dashboard);
+      setBarMounted(true);
+      const raf1 = requestAnimationFrame(() => {
+        // A second frame so the transition starts from the hidden state
+        // instead of the mount and the reveal landing in the same paint.
+        requestAnimationFrame(() => setBarVisible(true));
+      });
+      return () => cancelAnimationFrame(raf1);
+    }
+    setBarVisible(false);
+    const timeout = setTimeout(() => setBarMounted(false), 200);
+    return () => clearTimeout(timeout);
+  }, [editing]);
+
+  // Esc means Done — unless a sheet/dialog is already open, which gets to
+  // handle its own Escape (closing the sheet) before this closes the bar too.
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector('[role="dialog"]')) return;
+      setEditing(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing, setEditing]);
+
+  const widgetName = (type: string) => (isWidgetType(type) ? WIDGETS[type].name : type);
+
+  const onAdd = useCallback(
+    (type: WidgetType) => {
+      update({
+        ...settingsRef.current,
+        dashboard: addWidget(settingsRef.current.dashboard, type, WIDGETS[type].size),
+      });
+      announce(`${WIDGETS[type].name} added.`);
+    },
+    [update, announce],
+  );
+
+  const onRemove = useCallback(
+    (type: string) => {
+      const removed = settingsRef.current.dashboard.find((it) => it.i === type);
+      update({ ...settingsRef.current, dashboard: removeWidget(settingsRef.current.dashboard, type) });
+      const name = widgetName(type);
+      announce(`${name} removed.`);
+      if (!removed) return;
+      toast(`${name} removed.`, {
+        action: {
+          label: "Undo",
+          onClick: () =>
+            update({ ...settingsRef.current, dashboard: [...settingsRef.current.dashboard, removed] }),
+        },
+      });
+    },
+    [update, announce],
+  );
+
+  const onReset = useCallback(() => {
+    const previous = settingsRef.current.dashboard;
+    update({ ...settingsRef.current, dashboard: DEFAULT_LAYOUT });
+    announce("Dashboard layout reset to default.");
+    toast("Layout reset to default.", {
+      action: {
+        label: "Undo",
+        onClick: () => update({ ...settingsRef.current, dashboard: previous }),
+      },
+    });
+  }, [update, announce]);
+
+  const onCancel = useCallback(() => {
+    if (snapshot) update({ ...settingsRef.current, dashboard: snapshot });
+    setEditing(false);
+  }, [snapshot, update, setEditing]);
+
+  const onDone = useCallback(() => setEditing(false), [setEditing]);
+
+  return { editing, setEditing, announce, settingsRef, barMounted, barVisible, onAdd, onRemove, onReset, onCancel, onDone };
 }
 
 function GridDashboard({
@@ -38,53 +141,67 @@ function GridDashboard({
   settings: Settings;
   update: (next: Settings) => void;
 }) {
-  const { editing, setEditing } = useEditMode();
+  const { editing, setEditing, announce, settingsRef, barMounted, barVisible, onAdd, onRemove, onReset, onCancel, onDone } =
+    useCustomizeActions(settings, update);
   const { width, containerRef, mounted } = useContainerWidth();
+  const [liveResize, setLiveResize] = useState<{ id: string; w: number; h: number } | null>(null);
+
   const placed = new Set(items.map((it) => it.i));
+  const orderedItems = orderByPosition(items);
+  const rglLayout = orderedItems.map((it) => {
+    const size = WIDGETS[it.i as WidgetType].size;
+    return { ...it, minW: size.minW, minH: size.minH, maxW: size.maxW, maxH: size.maxH };
+  });
 
   const onLayoutChange = useCallback(
     (layout: Layout) => {
-      const next: DashboardItem[] = layout.map((l) => ({
-        i: l.i,
-        x: l.x,
-        y: l.y,
-        w: l.w,
-        h: l.h,
-        minW: l.minW,
-        minH: l.minH,
-      }));
+      const next: DashboardItem[] = layout.map((l) => ({ i: l.i, x: l.x, y: l.y, w: l.w, h: l.h }));
       // RGL fires this on mount and on every drag tick, only write real moves.
       if (sameLayout(next, items)) return;
-      update({ ...settings, dashboard: next });
+      update({ ...settingsRef.current, dashboard: next });
     },
-    [items, settings, update],
+    [items, update, settingsRef],
   );
 
-  const onAdd = (type: WidgetType) =>
-    update({
-      ...settings,
-      dashboard: addWidget(settings.dashboard, type, WIDGETS[type].default),
-    });
-  const onRemove = (type: string) =>
-    update({ ...settings, dashboard: removeWidget(settings.dashboard, type) });
-  const onReset = () => update({ ...settings, dashboard: DEFAULT_LAYOUT });
+  const onNudge = (type: string, dx: number, dy: number) => {
+    const next = nudge(settingsRef.current.dashboard, type, dx, dy);
+    if (next === settingsRef.current.dashboard) return;
+    update({ ...settingsRef.current, dashboard: next });
+    const moved = next.find((it) => it.i === type);
+    if (moved) {
+      announce(`${WIDGETS[type as WidgetType].name} moved to column ${moved.x + 1}, row ${moved.y + 1}.`);
+    }
+  };
+
+  const onResizeKey = (type: string, dw: number, dh: number) => {
+    const size = WIDGETS[type as WidgetType].size;
+    const next = resizeItem(settingsRef.current.dashboard, type, dw, dh, size);
+    if (next === settingsRef.current.dashboard) return;
+    update({ ...settingsRef.current, dashboard: next });
+    const resized = next.find((it) => it.i === type);
+    if (resized) {
+      announce(`${WIDGETS[type as WidgetType].name} resized to ${resized.w} by ${resized.h}.`);
+    }
+  };
 
   return (
     <div
       ref={containerRef}
       className={cn(
-        "w-full",
+        "relative mx-auto w-full max-w-dashboard",
         // Room for the floating toolbar so the last row stays reachable.
-        editing && "dashboard-editing pb-24",
+        editing && "dashboard-editing pb-28",
       )}
     >
+      <DashboardBlueprint />
+
       {items.length === 0 && !editing ? (
         <EmptyState onCustomize={() => setEditing(true)} />
       ) : (
         mounted && (
           <GridLayout
             width={width}
-            layout={items}
+            layout={rglLayout}
             gridConfig={{
               cols: DASHBOARD_COLS,
               rowHeight: DASHBOARD_ROW_HEIGHT,
@@ -95,32 +212,32 @@ function GridDashboard({
             dragConfig={{ enabled: editing, cancel: ".no-drag" }}
             resizeConfig={{ enabled: editing, handles: ["se"] }}
             onLayoutChange={onLayoutChange}
+            onResize={(_layout, _oldItem, newItem) =>
+              newItem && setLiveResize({ id: newItem.i, w: newItem.w, h: newItem.h })
+            }
+            onResizeStop={() => setLiveResize(null)}
+            className="relative z-10"
           >
-            {items.map((it) => {
+            {orderedItems.map((it) => {
               const def = WIDGETS[it.i as WidgetType];
               const Widget = def.component;
               return (
                 <div key={it.i}>
-                  <Widget
-                    className={cn("h-full", editing && "pointer-events-none select-none")}
-                  />
+                  {/* `inert` (not just `pointer-events-none`) while editing:
+                      the widget's own links and buttons must not be reachable
+                      by Tab or activatable by Enter while its frame is what's
+                      supposed to have focus. */}
+                  <div className={cn("h-full", editing && "select-none")} inert={editing}>
+                    <Widget className="h-full" />
+                  </div>
                   {editing && (
-                    <>
-                      {/* Purely visual while arranging: the widget beneath is
-                          made non-interactive so drags land on the grid item and
-                          resizes land on RGL's own corner handle. */}
-                      <div className="pointer-events-none absolute inset-0 rounded-xl bg-brand/[0.04] ring-2 ring-brand/40" />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-xs"
-                        className="no-drag absolute top-1.5 right-1.5 z-10 bg-background text-muted-foreground hover:text-destructive"
-                        aria-label={`Remove ${def.name}`}
-                        onClick={() => onRemove(it.i)}
-                      >
-                        <X />
-                      </Button>
-                    </>
+                    <WidgetFrame
+                      type={it.i as WidgetType}
+                      onRemove={() => onRemove(it.i)}
+                      onNudge={(dx, dy) => onNudge(it.i, dx, dy)}
+                      onResizeKey={(dw, dh) => onResizeKey(it.i, dw, dh)}
+                      resizeReadout={liveResize?.id === it.i ? liveResize : null}
+                    />
                   )}
                 </div>
               );
@@ -129,55 +246,133 @@ function GridDashboard({
         )
       )}
 
-      {editing && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4">
-          <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border bg-background/90 p-1.5 pl-3.5 shadow-lg backdrop-blur">
-            <span className="pr-1 font-display text-xs font-medium text-muted-foreground">
-              Arranging
-            </span>
-            <AddWidgetSheet placed={placed} onAdd={onAdd} />
-            <Button size="sm" variant="ghost" className="no-drag" onClick={onReset}>
-              <RotateCcw /> Reset
-            </Button>
-            <Button size="sm" className="no-drag" onClick={() => setEditing(false)}>
-              <Check /> Done
-            </Button>
-          </div>
-        </div>
+      {barMounted && (
+        <CustomizeBar
+          placed={placed}
+          onAdd={onAdd}
+          onRemove={onRemove}
+          onReset={onReset}
+          onCancel={onCancel}
+          onDone={onDone}
+          visible={barVisible}
+        />
       )}
     </div>
   );
 }
 
-/** Below the desktop breakpoint the grid is not editable, widgets stack in
- *  layout order, each keeping its grid height so the rhythm carries over. */
-function StackedDashboard({ items }: { items: DashboardItem[] }) {
-  const ordered = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
-  const unit = DASHBOARD_ROW_HEIGHT + DASHBOARD_MARGIN[1];
+/** A faint 12-column canvas behind the grid, visible only while arranging —
+ *  the same columns RGL itself positions against, so "drag to column 4"
+ *  is something you can actually see rather than infer. Pure CSS: the fade
+ *  keys off the `.dashboard-editing` class already toggled on the container,
+ *  no extra render state needed. */
+function DashboardBlueprint() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 grid grid-cols-12 gap-3 opacity-0 transition-opacity duration-200 ease-out [.dashboard-editing_&]:opacity-100"
+    >
+      {Array.from({ length: DASHBOARD_COLS }).map((_, i) => (
+        <div key={i} className="rounded-lg bg-brand/[0.05]" />
+      ))}
+    </div>
+  );
+}
 
-  if (ordered.length === 0) {
+/** Below the desktop breakpoint the grid doesn't render — no drag, no
+ *  resize, no blueprint — but Customize still works for what makes sense at
+ *  any width: adding, removing, and configuring widgets, stacked in the same
+ *  order they'd read in on the grid. */
+function StackedDashboard({
+  items,
+  settings,
+  update,
+}: {
+  items: DashboardItem[];
+  settings: Settings;
+  update: (next: Settings) => void;
+}) {
+  const { editing, setEditing, onAdd, onRemove, onReset, onCancel, onDone, barMounted, barVisible } =
+    useCustomizeActions(settings, update);
+  const { configure } = useEditMode();
+  const ordered = orderByPosition(items);
+  const unit = DASHBOARD_ROW_HEIGHT + DASHBOARD_MARGIN[1];
+  const placed = new Set(items.map((it) => it.i));
+
+  if (ordered.length === 0 && !editing) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
         <LayoutDashboard className="size-8 text-muted-foreground/40" />
         <p className="max-w-xs text-balance text-sm text-muted-foreground">
-          No widgets yet. Open this page on a larger screen to customize your
-          dashboard.
+          Your dashboard is empty. Add widgets to get started.
         </p>
+        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+          <LayoutDashboard /> Add widgets
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
+    <div className={cn("mx-auto flex w-full max-w-3xl flex-col gap-3", editing && "pb-28")}>
+      {ordered.length === 0 && (
+        <p className="px-6 py-10 text-center text-balance text-sm text-muted-foreground">
+          No widgets yet. Add one from the bar below.
+        </p>
+      )}
       {ordered.map((it) => {
         const def = WIDGETS[it.i as WidgetType];
         const Widget = def.component;
         return (
-          <div key={it.i} style={{ height: it.h * unit }}>
-            <Widget className="h-full" />
+          <div key={it.i} className="relative" style={{ height: it.h * unit }}>
+            <div className={cn("h-full", editing && "select-none")} inert={editing}>
+              <Widget className="h-full" />
+            </div>
+            {editing && (
+              <>
+                <div className="pointer-events-none absolute inset-0 rounded-xl bg-brand/[0.04] ring-2 ring-brand/40" />
+                <div className="no-drag absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
+                  {def.settings && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-xs"
+                      className="bg-background"
+                      onClick={() => configure(it.i as WidgetType)}
+                      aria-label={`Configure ${def.name}`}
+                    >
+                      <Settings2 />
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon-xs"
+                    className="bg-background text-muted-foreground hover:text-destructive"
+                    onClick={() => onRemove(it.i)}
+                    aria-label={`Remove ${def.name}`}
+                  >
+                    <X />
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         );
       })}
+
+      {barMounted && (
+        <CustomizeBar
+          placed={placed}
+          onAdd={onAdd}
+          onRemove={onRemove}
+          onReset={onReset}
+          onCancel={onCancel}
+          onDone={onDone}
+          visible={barVisible}
+          narrow
+        />
+      )}
     </div>
   );
 }

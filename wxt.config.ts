@@ -4,6 +4,13 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
+  // Pinned so this project's dev server never shares a port with another
+  // project's Vite server on the same machine (WXT's own free-port check
+  // only looks at the exact hostname:port pair, so it can pick a port a
+  // different dev server already holds on a wildcard bind).
+  dev: {
+    server: { port: 34115, hostname: 'localhost' },
+  },
   manifest: {
     name: "New Tab",
     // Precise weather/AQI location (falls back to IP if denied).

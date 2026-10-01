@@ -4,25 +4,28 @@ import { SiGithub } from "react-icons/si";
 import { cn } from "@/lib/cn";
 import { MINUTE } from "@/lib/cache";
 import { colorForLabel } from "@/lib/color";
-import { compact } from "@/lib/format";
+import { compact, updatedLabel } from "@/lib/format";
 import { fetchTrending, type Repo } from "@/lib/github";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useThemeMode } from "@/hooks/use-theme";
 import { ScrollFade } from "@/components/newtab/scroll-fade";
-import { WidgetCard, WidgetHeader, WidgetBody } from "@/components/newtab/widget-card";
+import {
+  WidgetCard,
+  WidgetHeader,
+  WidgetBody,
+  WidgetMessage,
+} from "@/components/newtab/widget-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function GithubTrending({ className }: { className?: string }) {
   const fetcher = useCallback(
     (signal: AbortSignal) => fetchTrending(30, signal),
     [],
   );
-  const { data, loading, error, refresh } = useCachedResource<Repo[]>(
-    "github:trending",
-    30 * MINUTE,
-    fetcher,
-  );
+  const { data, loading, refreshing, error, refresh, updatedAt } =
+    useCachedResource<Repo[]>("github:trending", 30 * MINUTE, fetcher);
 
   return (
     <WidgetCard className={className}>
@@ -31,24 +34,33 @@ export function GithubTrending({ className }: { className?: string }) {
         title="Trending"
         href="https://github.com/trending"
         action={
-          <Button
-            variant="outline"
-            size="icon-xs"
-            onClick={refresh}
-            aria-label="Refresh trending"
-          >
-            <RefreshCw className={cn(loading && data && "animate-spin")} />
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={refresh}
+                aria-label="Refresh trending"
+              >
+                <RefreshCw className={cn(refreshing && "animate-spin")} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{updatedLabel(updatedAt)}</TooltipContent>
+          </Tooltip>
         }
       />
       <WidgetBody className="@container">
         {error && !data ? (
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-6 py-8 text-center">
-            <WifiOff className="size-6 text-muted-foreground/50" />
-            <p className="text-balance text-xs text-muted-foreground">
-              Couldn’t load. Check your connection.
-            </p>
-          </div>
+          <WidgetMessage
+            icon={<WifiOff />}
+            title="Couldn't load Trending"
+            description="Check your connection, then retry."
+            action={
+              <Button size="sm" variant="outline" onClick={refresh}>
+                <RefreshCw /> Retry
+              </Button>
+            }
+          />
         ) : (
           <ScrollFade>
             {loading && !data ? (
@@ -76,7 +88,7 @@ function RepoRow({ repo }: { repo: Repo }) {
         href={repo.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="group flex items-start justify-between gap-3 px-4 py-2 transition-colors hover:bg-accent"
+        className="group flex items-start justify-between gap-3 px-4 py-2 transition-colors duration-150 ease-out hover:bg-accent"
       >
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm leading-snug">

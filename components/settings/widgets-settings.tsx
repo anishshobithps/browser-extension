@@ -6,23 +6,27 @@ import {
   hasWidget,
   removeWidget,
 } from "@/lib/dashboard";
-import { WIDGETS, WIDGET_TYPES, type WidgetType } from "@/lib/widgets";
+import { WIDGET_CATEGORIES, WIDGETS, WIDGET_TYPES, type WidgetType } from "@/lib/widgets";
 import { useSettings } from "@/hooks/use-settings";
 import { SettingsPage, SettingsSection } from "@/components/settings/section";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 
+/**
+ * One row per widget, grouped the same way the new-tab widget picker groups
+ * them — a widget's configuration lives directly under its own row, so
+ * there's one place to both enable a widget and set it up, instead of a
+ * separate sidebar entry per configurable widget.
+ */
 export function WidgetsSettings() {
   const { settings, update } = useSettings();
-  const active = WIDGET_TYPES.filter((t) =>
-    hasWidget(settings.dashboard, t),
-  ).length;
+  const active = WIDGET_TYPES.filter((t) => hasWidget(settings.dashboard, t)).length;
 
   const toggle = (type: WidgetType) => {
     const on = hasWidget(settings.dashboard, type);
     const dashboard = on
       ? removeWidget(settings.dashboard, type)
-      : addWidget(settings.dashboard, type, WIDGETS[type].default);
+      : addWidget(settings.dashboard, type, WIDGETS[type].size);
     update({ ...settings, dashboard });
   };
 
@@ -57,35 +61,55 @@ export function WidgetsSettings() {
           </Button>
         }
       >
-        <ul className="divide-y divide-border border-y border-border">
-          {WIDGET_TYPES.map((type) => {
-            const def = WIDGETS[type];
-            const Icon = def.icon;
-            const on = hasWidget(settings.dashboard, type);
+        <div className="space-y-6">
+          {WIDGET_CATEGORIES.map(({ id, label }) => {
+            const types = WIDGET_TYPES.filter((t) => WIDGETS[t].category === id);
+            if (types.length === 0) return null;
             return (
-              <li key={type}>
-                <label className="flex cursor-pointer items-center gap-4 py-4 transition-colors hover:bg-accent/20">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/40 text-muted-foreground [&_svg]:size-4">
-                    <Icon />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-foreground">
-                      {def.name}
-                    </span>
-                    <span className="block text-sm text-muted-foreground text-balance">
-                      {def.description}
-                    </span>
-                  </span>
-                  <Checkbox
-                    checked={on}
-                    onCheckedChange={() => toggle(type)}
-                    aria-label={`Toggle ${def.name}`}
-                  />
-                </label>
-              </li>
+              <div key={id}>
+                <h3 className="mb-1.5 px-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  {label}
+                </h3>
+                <ul className="divide-y divide-border border-y border-border">
+                  {types.map((type) => {
+                    const def = WIDGETS[type];
+                    const Icon = def.icon;
+                    const on = hasWidget(settings.dashboard, type);
+                    const switchId = `widget-${type}`;
+                    return (
+                      <li key={type}>
+                        <div className="flex items-center gap-4 py-4">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-muted/40 text-muted-foreground [&_svg]:size-4">
+                            <Icon />
+                          </span>
+                          <label htmlFor={switchId} className="min-w-0 flex-1 cursor-pointer">
+                            <span className="block text-sm font-medium text-foreground">
+                              {def.name}
+                            </span>
+                            <span className="block text-sm text-muted-foreground text-balance">
+                              {def.description}
+                            </span>
+                          </label>
+                          <Switch
+                            id={switchId}
+                            checked={on}
+                            onCheckedChange={() => toggle(type)}
+                            aria-label={`Show ${def.name} on new tab`}
+                          />
+                        </div>
+                        {on && def.settings && (
+                          <div className="pb-5 pl-13">
+                            <def.settings />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
             );
           })}
-        </ul>
+        </div>
       </SettingsSection>
     </SettingsPage>
   );

@@ -17,6 +17,19 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
+  /* Strong, deliberate curves for UI motion — Tailwind's built-in eases read
+     as too weak once something actually needs to feel responsive. Overriding
+     `--ease-out`/`--ease-in-out` retunes every `ease-out`/`ease-in-out`
+     utility already in use; `--ease-drawer` is new and generates `ease-drawer`. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* The dashboard's own reading width — wider than any `max-w-*` Tailwind
+     ships, so the grid can breathe on very large displays without stretching
+     rows edge to edge. Shared by the top bar so their edges align. */
+  --container-dashboard: 120rem;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -71,7 +84,6 @@
 
   --brand: oklch(0.58 0.14 155);
   --brand-text: oklch(0.44 0.13 155);
-  --grid-line: oklch(0.2 0 0 / 0.04);
   --selection-bg: oklch(0.82 0.155 155);
   --selection-fg: oklch(0.112 0.008 155);
   /* Sidebar (options page) reuses the core OKLCH tokens so it themes for free —
@@ -105,10 +117,11 @@
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.552 0.016 285.938);
+    /* Light mode's ring is already brand green (`--brand` above) — dark mode
+       matched a leftover neutral instead. One hue for action and focus. */
+    --ring: oklch(0.72 0.15 155);
 
     --brand-text: oklch(0.72 0.15 155);
-    --grid-line: oklch(1 0 0 / 0.025);
   }
 }
 
@@ -173,6 +186,53 @@
 
 .react-grid-item > .react-resizable-handle::after {
   border-color: var(--muted-foreground);
+}
+
+/* RGL's own stylesheet transitions `left, top, width, height` at a bare
+   `ease` — layout properties, off the compositor, with a weak curve. Items
+   only ever move (compaction shifts `transform`, the position strategy this
+   dashboard uses); a direct resize already gets `transition: none` from the
+   library's own `.resizing` class. Re-scope to `transform` alone, on our
+   strong curve. The container's own height transition is dropped: with items
+   already sliding smoothly via `transform`, a separately-eased container
+   chasing the new height a beat later reads as lag, not polish. */
+.react-grid-layout {
+  transition: none;
+}
+.react-grid-item.cssTransforms {
+  transition-duration: 200ms;
+  transition-property: transform;
+  transition-timing-function: var(--ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-grid-item.cssTransforms,
+  .react-grid-item.react-draggable-dragging,
+  .react-grid-item.resizing,
+  .react-grid-item.react-draggable-dragging [data-slot="widget-frame-ring"] {
+    transition: none !important;
+  }
+}
+
+/* The one deliberately physical touch in the grid: while a widget is
+   actually being dragged (not just hovered in edit mode), its frame lifts
+   very slightly off the surface — `scale`, a separate CSS property from
+   RGL's own positioning `transform`, so this can't fight the library's own
+   translate. */
+.dashboard-editing .react-grid-item.react-draggable-dragging [data-slot="widget-frame-ring"] {
+  scale: 1.015;
+  box-shadow:
+    0 8px 24px oklch(0 0 0 / 0.16),
+    0 0 0 1px oklch(0 0 0 / 0.06);
+  transition:
+    scale 150ms var(--ease-out),
+    box-shadow 150ms var(--ease-out);
+}
+
+@media (prefers-color-scheme: dark) {
+  .dashboard-editing .react-grid-item.react-draggable-dragging [data-slot="widget-frame-ring"] {
+    box-shadow: 0 0 0 1px oklch(1 0 0 / 0.14);
+  }
 }
 
 /* While arranging, the whole item is a drag target — soften the widget beneath

@@ -5,25 +5,14 @@ import { MINUTE } from "@/lib/cache";
 import { aqiBand } from "@/lib/color";
 import { getWeather, type WeatherSnapshot } from "@/lib/weather";
 import { useCachedResource } from "@/hooks/use-cached-resource";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import { useThemeMode } from "@/hooks/use-theme";
 import { weatherIcon } from "@/components/shared/source-icons";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-/** Compact weather readout that lives inline in the top bar. */
+/** Compact weather readout in the top bar. One Popover at every width — a
+ *  hover tooltip doesn't exist on touch, and a drawer for the same handful
+ *  of numbers was two components doing one job. */
 export function HeaderWeather({ className }: { className?: string }) {
   const { data, loading, error } = useCachedResource(
     "weather",
@@ -31,36 +20,35 @@ export function HeaderWeather({ className }: { className?: string }) {
     getWeather,
   );
   const mode = useThemeMode();
-  // Hover tooltips don't exist on touch, so the same detail opens in a drawer.
-  const isWide = useMediaQuery("(min-width: 640px)");
 
   if (loading && !data) {
     return <Skeleton className="h-6 w-16 rounded-full" />;
   }
   if (error || !data) return null;
 
-  const summary = <WeatherSummary data={data} className={className} />;
-
-  if (!isWide) {
-    return (
-      <Drawer>
-        <DrawerTrigger
-          className="rounded-full px-1 py-0.5 transition-colors hover:bg-accent"
-          aria-label="Weather details"
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="rounded-full px-1 py-0.5 transition-colors duration-150 ease-out hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          aria-label={`Weather: ${data.tempC}° and ${data.condition} in ${data.location.city}`}
         >
-          {summary}
-        </DrawerTrigger>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle className="flex items-center gap-1.5 font-display tracking-tight">
-              <MapPin className="size-4 text-muted-foreground" />
+          <WeatherSummary data={data} className={className} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-60">
+        <div className="space-y-3">
+          <div>
+            <p className="flex items-center gap-1.5 font-display text-sm font-semibold tracking-tight">
+              <MapPin className="size-3.5 text-muted-foreground" />
               {data.location.city}
-            </DrawerTitle>
-            <DrawerDescription>
+            </p>
+            <p className="text-xs text-muted-foreground">
               {data.condition} · feels like {data.feelsLikeC}°
-            </DrawerDescription>
-          </DrawerHeader>
-          <div className="grid grid-cols-2 gap-3 p-4 pb-8">
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
             <Detail
               icon={<Droplets className="size-3.5" />}
               label="Humidity"
@@ -86,39 +74,9 @@ export function HeaderWeather({ className }: { className?: string }) {
               />
             )}
           </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <div className="cursor-default">{summary}</div>
-      </TooltipTrigger>
-      <TooltipContent className="flex flex-col gap-1">
-        <span className="font-medium">
-          {data.location.city} · {data.condition}
-        </span>
-        <span className="text-muted-foreground">
-          Feels like {data.feelsLikeC}°
-        </span>
-        <span className="flex items-center gap-3 font-mono text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <Droplets className="size-3" /> {data.humidity}%
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Wind className="size-3" /> {data.windKph} km/h
-          </span>
-        </span>
-        {data.aqi != null && (
-          <span className="text-muted-foreground">
-            AQI {data.aqi} · {aqiBand(data.aqi, mode).label}
-            {data.pm25 != null && ` · PM2.5 ${data.pm25}µg/m³`}
-          </span>
-        )}
-      </TooltipContent>
-    </Tooltip>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 

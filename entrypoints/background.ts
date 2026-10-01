@@ -10,7 +10,9 @@ export default defineBackground(() => {
       const res = await fetch(msg.url, {
         headers: { Accept: "application/json", ...msg.headers },
       });
-      if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+      if (!res.ok) {
+        return { ok: false, error: `HTTP ${res.status}`, status: res.status };
+      }
       return { ok: true, data: await res.json() };
     } catch (err) {
       return { ok: false, error: String(err) };

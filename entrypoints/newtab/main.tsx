@@ -1,13 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.tsx";
+import { syncColorScheme } from "@/lib/theme";
 import "@/assets/theme.css";
 
-const media = window.matchMedia("(prefers-color-scheme: dark)");
-const syncTheme = () =>
-  document.documentElement.classList.toggle("dark", media.matches);
-syncTheme();
-media.addEventListener("change", syncTheme);
+syncColorScheme();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
