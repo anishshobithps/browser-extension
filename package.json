@@ -13,6 +13,8 @@
     "zip:firefox": "wxt zip -b firefox",
     "compile": "tsc --noEmit",
     "icons": "node scripts/generate-icons.mjs",
+    "wordmark": "node scripts/wordmark.mjs",
+    "screenshots": "wxt build && node scripts/screenshots.mjs",
     "postinstall": "wxt prepare",
     "test": "vitest run",
     "test:e2e": "wxt build && playwright test"
