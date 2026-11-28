@@ -1,7 +1,9 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { ListTodo, Plus, X } from "lucide-react";
 import { toast } from "@ui-sdk/react/toast";
 import { cn } from "@/lib/cn";
+import { todosStore, type Todo } from "@/lib/todos";
+import { useStored } from "@/hooks/use-stored";
 import { ScrollFade } from "@/components/newtab/scroll-fade";
 import { WidgetCard, WidgetHeader, WidgetBody, WidgetMessage } from "@/components/newtab/widget-card";
 import { Button } from "@ui-sdk/react/button";
@@ -9,30 +11,13 @@ import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Input } from "@ui-sdk/react/input";
 import { InputShell } from "@/components/shared/input-shell";
 
-interface Todo {
-  id: string;
-  text: string;
-  done: boolean;
-}
-
-const KEY = "newtab:todos:v1";
-
-function load(): Todo[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as Todo[]) : [];
-  } catch {
-    return [];
-  }
+function setTodos(change: (todos: Todo[]) => Todo[]) {
+  void todosStore.set(change(todosStore.get()));
 }
 
 export function TodoWidget({ className }: { className?: string }) {
-  const [todos, setTodos] = useState<Todo[]>(load);
+  const todos = useStored(todosStore);
   const [text, setText] = useState("");
-
-  useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(todos));
-  }, [todos]);
 
   const add = (e: FormEvent) => {
     e.preventDefault();

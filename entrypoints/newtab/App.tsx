@@ -3,7 +3,7 @@ import { ToastRegion } from "@ui-sdk/react/toast";
 import { TopBar } from "@/components/newtab/top-bar";
 import { Dashboard } from "@/components/newtab/dashboard";
 import { EditModeProvider } from "@/components/newtab/edit-mode";
-import { WidgetConfigSheet } from "@/components/newtab/widget-config-sheet";
+import { ConfigSheetSlot } from "@/components/newtab/config-sheet-slot";
 
 function App() {
   // A live region needs its text to actually change to re-announce, so a
@@ -36,7 +36,7 @@ function App() {
             </main>
           </div>
         </div>
-        <WidgetConfigSheet />
+        <ConfigSheetSlot />
         <ToastRegion />
     </EditModeProvider>
   );

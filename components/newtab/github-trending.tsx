@@ -1,11 +1,10 @@
-import { useCallback } from "react";
 import { RefreshCw, Star, WifiOff } from "lucide-react";
 import { SiGithub } from "react-icons/si";
 import { cn } from "@/lib/cn";
-import { MINUTE } from "@/lib/cache";
 import { colorForLabel } from "@/lib/color";
 import { compact, updatedLabel } from "@/lib/format";
-import { fetchTrending, type Repo } from "@/lib/github";
+import { TRENDING_FEED } from "@/lib/feeds";
+import type { Repo } from "@/lib/github";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useThemeMode } from "@/hooks/use-theme";
 import { ScrollFade } from "@/components/newtab/scroll-fade";
@@ -20,12 +19,11 @@ import { Skeleton } from "@/components/shared/skeleton";
 import { Hint } from "@/components/shared/hint";
 
 export function GithubTrending({ className }: { className?: string }) {
-  const fetcher = useCallback(
-    (signal: AbortSignal) => fetchTrending(30, signal),
-    [],
+  const { data, loading, refreshing, error, refresh, updatedAt } = useCachedResource(
+    TRENDING_FEED.key,
+    TRENDING_FEED.ttl,
+    TRENDING_FEED.fetch,
   );
-  const { data, loading, refreshing, error, refresh, updatedAt } =
-    useCachedResource<Repo[]>("github:trending", 30 * MINUTE, fetcher);
 
   return (
     <WidgetCard className={className}>

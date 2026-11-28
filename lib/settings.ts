@@ -1,6 +1,7 @@
 import { DEFAULT_LAYOUT, type DashboardItem } from "./dashboard";
 import type { PlatformId } from "./platforms";
-import { SOURCE_IDS, type SourceId } from "./news";
+import { SOURCE_IDS, type SourceId } from "./news-sources";
+import { createSyncedStore } from "./synced-store";
 
 export interface Bang {
   prefix: string;
@@ -26,7 +27,6 @@ export interface Profile {
 export interface Settings {
   bangs: Bang[];
   quickLinks: QuickLink[];
-  wakatimeApiKey: string;
   /** Shown in the greeting. Empty means no name, greet without one. */
   displayName: string;
   /** Placed widgets + their grid geometry. */
@@ -60,18 +60,22 @@ export const DEFAULT_QUICK_LINKS: QuickLink[] = [
   { id: "x", label: "X", url: "https://x.com" },
 ];
 
-const KEY = "newtab:settings:v1";
-export const SETTINGS_EVENT = "newtab:settings-changed";
+export const SETTINGS_KEY = "newtab:settings:v1";
 
-const DEFAULTS: Settings = {
+export const DEFAULTS: Settings = {
   bangs: DEFAULT_BANGS,
   quickLinks: DEFAULT_QUICK_LINKS,
-  wakatimeApiKey: "",
   displayName: "",
   dashboard: DEFAULT_LAYOUT,
   profiles: [],
-  newsSources: SOURCE_IDS,
+  newsSources: [...SOURCE_IDS],
 };
+
+const isText = (value: unknown): value is string => typeof value === "string";
+
+function hasText<K extends string>(value: unknown, keys: K[]): value is Record<K, string>[] {
+  return Array.isArray(value) && value.every((it) => it && keys.every((k) => isText(it[k])));
+}
 
 function isDashboard(value: unknown): value is DashboardItem[] {
   return (
@@ -85,12 +89,6 @@ function isDashboard(value: unknown): value is DashboardItem[] {
   );
 }
 
-/**
- * Deliberately doesn't check `isPlatformId` here: a profile whose platform
- * was later removed from the registry should still show up (with a neutral
- * fallback icon, handled where it renders) and stay removable, not silently
- * wipe every other saved profile because one no longer matches.
- */
 function isProfiles(value: unknown): value is Profile[] {
   return (
     Array.isArray(value) &&
@@ -106,43 +104,26 @@ function isProfiles(value: unknown): value is Profile[] {
 }
 
 function isSourceIdList(value: unknown): value is SourceId[] {
-  return Array.isArray(value) && value.every((v) => SOURCE_IDS.includes(v));
+  return Array.isArray(value) && value.every((v) => (SOURCE_IDS as readonly unknown[]).includes(v));
 }
 
-/**
- * One loose-but-typed check per field, each falling back to that field's own
- * default on a missing or malformed value — a stale or hand-edited stored
- * settings object never crashes the dashboard, it just quietly drops the one
- * field that doesn't parse. Adding a setting is one field on `Settings` +
- * `DEFAULTS` and one line here.
- */
 const VALIDATORS: { [K in keyof Settings]: (value: unknown) => Settings[K] | undefined } = {
-  bangs: (v) => (Array.isArray(v) ? (v as Bang[]) : undefined),
-  quickLinks: (v) => (Array.isArray(v) ? (v as QuickLink[]) : undefined),
-  wakatimeApiKey: (v) => (typeof v === "string" ? v : undefined),
-  displayName: (v) => (typeof v === "string" ? v : undefined),
+  bangs: (v) => (hasText(v, ["prefix", "label", "url"]) ? v : undefined),
+  quickLinks: (v) => (hasText(v, ["id", "label", "url"]) ? v : undefined),
+  displayName: (v) => (isText(v) ? v : undefined),
   dashboard: (v) => (isDashboard(v) ? v : undefined),
   profiles: (v) => (isProfiles(v) ? v : undefined),
   newsSources: (v) => (isSourceIdList(v) ? v : undefined),
 };
 
-export function loadSettings(): Settings {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return DEFAULTS;
-    const parsed = JSON.parse(raw) as Partial<Record<keyof Settings, unknown>>;
-    const next = { ...DEFAULTS };
-    for (const key of Object.keys(VALIDATORS) as (keyof Settings)[]) {
-      const value = VALIDATORS[key](parsed[key]);
-      if (value !== undefined) Object.assign(next, { [key]: value });
-    }
-    return next;
-  } catch {
-    return DEFAULTS;
+export function parseSettings(raw: unknown): Settings {
+  const source = (raw ?? {}) as Partial<Record<keyof Settings, unknown>>;
+  const next = { ...DEFAULTS };
+  for (const key of Object.keys(VALIDATORS) as (keyof Settings)[]) {
+    const value = VALIDATORS[key](source[key]);
+    if (value !== undefined) Object.assign(next, { [key]: value });
   }
+  return next;
 }
 
-export function saveSettings(next: Settings): void {
-  localStorage.setItem(KEY, JSON.stringify(next));
-  window.dispatchEvent(new CustomEvent(SETTINGS_EVENT));
-}
+export const settingsStore = createSyncedStore(SETTINGS_KEY, parseSettings);

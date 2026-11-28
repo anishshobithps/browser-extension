@@ -2,26 +2,9 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { CornerDownLeft, Search } from "lucide-react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettings } from "@/hooks/use-settings";
-import type { Bang } from "@/lib/settings";
+import { matchBang, runSearch } from "@/lib/search";
 import { Input } from "@ui-sdk/react/input";
 import { InputShell } from "@/components/shared/input-shell";
-
-function matchBang(input: string, bangs: Bang[]): Bang | null {
-  const first = input.trimStart().split(" ")[0]?.toLowerCase();
-  if (!first) return null;
-  return bangs.find((b) => b.prefix.toLowerCase() === first) ?? null;
-}
-
-function resolve(input: string, bangs: Bang[]): string | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  const bang = matchBang(trimmed, bangs);
-  if (bang) {
-    const query = trimmed.slice(bang.prefix.length).trim();
-    if (query) return bang.url.replace("%s", encodeURIComponent(query));
-  }
-  return `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`;
-}
 
 export function SearchBar() {
   const { settings } = useSettings();
@@ -51,8 +34,7 @@ export function SearchBar() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const url = resolve(value, settings.bangs);
-    if (url) window.location.assign(url);
+    void runSearch(value, settings.bangs);
   };
 
   return (

@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback } from "react";
+import { type ReactNode, useMemo } from "react";
 import {
   Activity,
   Flame,
@@ -6,17 +6,17 @@ import {
   RefreshCw,
   Settings2,
   ShieldAlert,
+  ShieldCheck,
   Trophy,
   WifiOff,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { MINUTE } from "@/lib/cache";
+import { wakatimeFeed } from "@/lib/feeds";
 import { categoricalPalette } from "@/lib/color";
 import { updatedLabel } from "@/lib/format";
 import { HttpError } from "@/lib/http";
 import {
   dayLabel,
-  fetchWakatime,
   shortDuration,
   type Breakdown,
   type WakaSlice,
@@ -24,7 +24,8 @@ import {
 } from "@/lib/wakatime";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { useSettings } from "@/hooks/use-settings";
+import { useWakatimeKey } from "@/hooks/use-wakatime-key";
+import { useHostAccess } from "@/hooks/use-host-access";
 import { useThemeMode } from "@/hooks/use-theme";
 import { useEditMode } from "@/components/newtab/edit-mode";
 import {
@@ -48,22 +49,17 @@ const BREAKDOWNS: Array<{ id: Breakdown; label: string }> = [
 ];
 
 export function WakatimeWidget({ className }: { className?: string }) {
-  const { settings } = useSettings();
   const { configure } = useEditMode();
-  const apiKey = settings.wakatimeApiKey.trim();
-
-  // Only ever invoked while `enabled` (apiKey is set) — see the hook call.
-  const fetcher = useCallback(
-    (signal: AbortSignal) => fetchWakatime(apiKey, signal),
-    [apiKey],
+  const { apiKey, ready } = useWakatimeKey();
+  const feed = useMemo(() => wakatimeFeed(apiKey), [apiKey]);
+  const access = useHostAccess(feed.origin);
+  const { data, loading, refreshing, error, refresh, updatedAt } = useCachedResource(
+    feed.key,
+    feed.ttl,
+    feed.fetch,
+    { enabled: !!apiKey && access.granted === true },
   );
-  const { data, loading, refreshing, error, refresh, updatedAt } =
-    useCachedResource<WakatimeStats>(
-      `wakatime:${apiKey.length}:${apiKey.slice(0, 3)}`,
-      30 * MINUTE,
-      fetcher,
-      { enabled: !!apiKey },
-    );
+  const pending = !ready || (!!apiKey && access.granted === null) || loading;
   const unauthorized =
     error instanceof HttpError && (error.status === 401 || error.status === 403);
 
@@ -90,7 +86,9 @@ export function WakatimeWidget({ className }: { className?: string }) {
         }
       />
       <WidgetBody className="p-4">
-        {!apiKey ? (
+        {pending && !data ? (
+          <WakaSkeleton />
+        ) : !apiKey ? (
           <WidgetMessage
             icon={<Activity />}
             title="Track your coding time"
@@ -101,8 +99,13 @@ export function WakatimeWidget({ className }: { className?: string }) {
               </Button>
             }
           />
-        ) : loading && !data ? (
-          <WakaSkeleton />
+        ) : access.granted === false ? (
+          <WidgetMessage
+            icon={<ShieldCheck />}
+            title="WakaTime needs access"
+            description="Allow wakatime.com to load your stats."
+            action={<Button onClick={access.request}>Allow access</Button>}
+          />
         ) : unauthorized ? (
           <WidgetMessage
             icon={<ShieldAlert />}
