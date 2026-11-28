@@ -1,4 +1,7 @@
-import { clampChroma, formatCss } from "culori";
+import { clampChroma, formatCss, modeOklch, modeRgb, useMode as registerMode } from "culori/fn";
+
+registerMode(modeRgb);
+registerMode(modeOklch);
 
 /**
  * Every generated accent in the app comes from here. Colors are built in OKLCH

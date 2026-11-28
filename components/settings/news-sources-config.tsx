@@ -1,4 +1,5 @@
 import { SOURCES } from "@/lib/news";
+import { NEWS_ORIGINS, requestAccess } from "@/lib/permissions";
 import { useSettings } from "@/hooks/use-settings";
 import { SettingsSection } from "@/components/settings/section";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
@@ -11,6 +12,7 @@ export function NewsSourcesConfig() {
 
   const toggle = (id: (typeof SOURCES)[number]["id"]) => {
     const on = settings.newsSources.includes(id);
+    if (!on) void requestAccess(NEWS_ORIGINS[id]);
     const newsSources = on
       ? settings.newsSources.filter((s) => s !== id)
       : [...settings.newsSources, id];

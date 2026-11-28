@@ -2,6 +2,8 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'wxt';
 import tailwindcss from '@tailwindcss/vite';
 
+const OPTIONAL_ORIGINS = ['https://wakatime.com/*', 'https://lobste.rs/*'];
+
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   // Pinned so this project's dev server never shares a port with another
@@ -11,25 +13,18 @@ export default defineConfig({
   dev: {
     server: { port: 34115, hostname: 'localhost' },
   },
-  manifest: {
+  manifest: ({ browser, manifestVersion }) => ({
     name: "New Tab",
-    // Precise weather/AQI location (falls back to IP if denied).
-    permissions: ['geolocation'],
-    // Granted so the new-tab page can fetch these APIs cross-origin without
-    // being blocked by CORS (a few of them don't send permissive headers).
-    host_permissions: [
-      'https://hacker-news.firebaseio.com/*',
-      'https://dev.to/*',
-      'https://lobste.rs/*',
-      'https://api.github.com/*',
-      'https://api.open-meteo.com/*',
-      'https://air-quality-api.open-meteo.com/*',
-      'https://api.bigdatacloud.net/*',
-      'https://wakatime.com/*',
-      'https://ipwho.is/*',
-      'https://ipapi.co/*',
-    ],
-  },
+    permissions: ['geolocation', 'storage', 'alarms', 'search'],
+    ...(manifestVersion === 3
+      ? { optional_host_permissions: OPTIONAL_ORIGINS }
+      : { optional_permissions: OPTIONAL_ORIGINS }),
+    ...(browser === 'firefox' && {
+      browser_specific_settings: {
+        gecko: { data_collection_permissions: { required: ['none'] } },
+      },
+    }),
+  }),
   vite: () => ({
     plugins: [tailwindcss()],
   }),

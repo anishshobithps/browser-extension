@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentProps, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { LayoutDashboard, Settings2, X } from "lucide-react";
 import { toast } from "@ui-sdk/react/toast";
 import GridLayout, { useContainerWidth, type Layout } from "react-grid-layout";
@@ -21,9 +21,21 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettings } from "@/hooks/use-settings";
 import type { Settings } from "@/lib/settings";
 import { useEditMode } from "@/components/newtab/edit-mode";
-import { CustomizeBar } from "@/components/newtab/customize-bar";
+import { WidgetSlot } from "@/components/newtab/widget-slot";
 import { WidgetFrame } from "@/components/newtab/widget-frame";
 import { Button } from "@ui-sdk/react/button";
+
+const CustomizeBar = lazy(() =>
+  import("@/components/newtab/customize-bar").then((m) => ({ default: m.CustomizeBar })),
+);
+
+function CustomizeBarSlot(props: ComponentProps<typeof CustomizeBar>) {
+  return (
+    <Suspense fallback={null}>
+      <CustomizeBar {...props} />
+    </Suspense>
+  );
+}
 
 export function Dashboard() {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
@@ -219,8 +231,6 @@ function GridDashboard({
             className="relative z-10"
           >
             {orderedItems.map((it) => {
-              const def = WIDGETS[it.i as WidgetType];
-              const Widget = def.component;
               return (
                 <div key={it.i}>
                   {/* `inert` (not just `pointer-events-none`) while editing:
@@ -228,7 +238,7 @@ function GridDashboard({
                       by Tab or activatable by Enter while its frame is what's
                       supposed to have focus. */}
                   <div className={cn("h-full", editing && "select-none")} inert={editing}>
-                    <Widget className="h-full" />
+                    <WidgetSlot type={it.i as WidgetType} />
                   </div>
                   {editing && (
                     <WidgetFrame
@@ -247,7 +257,7 @@ function GridDashboard({
       )}
 
       {barMounted && (
-        <CustomizeBar
+        <CustomizeBarSlot
           placed={placed}
           onAdd={onAdd}
           onRemove={onRemove}
@@ -322,11 +332,10 @@ function StackedDashboard({
       )}
       {ordered.map((it) => {
         const def = WIDGETS[it.i as WidgetType];
-        const Widget = def.component;
         return (
           <div key={it.i} className="relative" style={{ height: it.h * unit }}>
             <div className={cn("h-full", editing && "select-none")} inert={editing}>
-              <Widget className="h-full" />
+              <WidgetSlot type={it.i as WidgetType} />
             </div>
             {editing && (
               <>
@@ -358,7 +367,7 @@ function StackedDashboard({
       })}
 
       {barMounted && (
-        <CustomizeBar
+        <CustomizeBarSlot
           placed={placed}
           onAdd={onAdd}
           onRemove={onRemove}

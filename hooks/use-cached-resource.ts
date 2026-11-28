@@ -1,15 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
-import { isFresh, readCache, writeCache } from "@/lib/cache";
+import {
+  isFresh,
+  mirrorCache,
+  readCache,
+  readSharedCache,
+  watchSharedCache,
+  writeCache,
+  type CacheEntry,
+} from "@/lib/cache";
 
 interface State<T> {
   data: T | null;
-  /** True only while there is no data yet to show — the first load. */
-  loading: boolean;
-  /** True for any fetch in flight, first load or a later refresh, so a
-   *  refresh button has something to animate even when data already exists. */
   refreshing: boolean;
   error: Error | null;
   updatedAt: number | null;
+}
+
+function fromCache<T>(key: string): State<T> {
+  const cached = readCache<T>(key);
+  return {
+    data: cached?.data ?? null,
+    refreshing: false,
+    error: null,
+    updatedAt: cached?.ts ?? null,
+  };
 }
 
 export function useCachedResource<T>(
@@ -19,33 +33,21 @@ export function useCachedResource<T>(
   options: { enabled?: boolean } = {},
 ) {
   const { enabled = true } = options;
-
-  const [state, setState] = useState<State<T>>(() => {
-    const cached = readCache<T>(key);
-    return {
-      data: cached?.data ?? null,
-      loading: enabled && !cached,
-      refreshing: enabled && !cached,
-      error: null,
-      updatedAt: cached?.ts ?? null,
-    };
-  });
+  const [state, setState] = useState<State<T>>(() => fromCache<T>(key));
 
   const run = useCallback(
     async (signal: AbortSignal, force: boolean) => {
-      const cached = readCache<T>(key);
-      if (!force && isFresh(cached, ttlMs)) return;
+      if (!force && isFresh(readCache<T>(key), ttlMs)) return;
       setState((s) => ({ ...s, refreshing: true }));
       try {
         const data = await fetcher(signal);
         if (signal.aborted) return;
-        writeCache(key, data);
-        setState({ data, loading: false, refreshing: false, error: null, updatedAt: Date.now() });
+        void writeCache(key, data);
+        setState({ data, refreshing: false, error: null, updatedAt: Date.now() });
       } catch (err) {
         if (signal.aborted) return;
         setState((s) => ({
           ...s,
-          loading: false,
           refreshing: false,
           error: err instanceof Error ? err : new Error(String(err)),
         }));
@@ -54,18 +56,38 @@ export function useCachedResource<T>(
     [key, ttlMs, fetcher],
   );
 
+  const adopt = useCallback(
+    (entry: CacheEntry<T> | null) => {
+      if (!entry || entry.ts <= (readCache<T>(key)?.ts ?? 0)) return;
+      mirrorCache(key, entry);
+      setState({ data: entry.data, refreshing: false, error: null, updatedAt: entry.ts });
+    },
+    [key],
+  );
+
   useEffect(() => {
+    setState(fromCache<T>(key));
     if (!enabled) return;
     const ctrl = new AbortController();
-    run(ctrl.signal, false);
-    return () => ctrl.abort();
-  }, [run, enabled]);
+    const unwatch = watchSharedCache<T>(key, adopt);
+    void readSharedCache<T>(key).then((entry) => {
+      if (ctrl.signal.aborted) return;
+      adopt(entry);
+      return run(ctrl.signal, false);
+    });
+    return () => {
+      ctrl.abort();
+      unwatch();
+    };
+  }, [key, adopt, run, enabled]);
 
   const refresh = useCallback(() => {
     if (!enabled) return;
     const ctrl = new AbortController();
-    run(ctrl.signal, true);
+    void run(ctrl.signal, true);
   }, [run, enabled]);
 
-  return { ...state, refresh };
+  const loading = enabled && state.data === null && !state.error;
+
+  return { ...state, loading, refresh };
 }

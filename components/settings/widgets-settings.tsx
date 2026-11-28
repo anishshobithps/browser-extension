@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { RotateCcw } from "lucide-react";
 import { toast } from "@ui-sdk/react/toast";
 import {
@@ -9,6 +10,7 @@ import {
 import { WIDGET_CATEGORIES, WIDGETS, WIDGET_TYPES, type WidgetType } from "@/lib/widgets";
 import { useSettings } from "@/hooks/use-settings";
 import { SettingsPage, SettingsSection } from "@/components/settings/section";
+import { Skeleton } from "@/components/shared/skeleton";
 import { Button } from "@ui-sdk/react/button";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 
@@ -101,7 +103,9 @@ export function WidgetsSettings() {
                         </div>
                         {on && def.settings && (
                           <div className="pb-5 ps-13">
-                            <def.settings />
+                            <Suspense fallback={<Skeleton className="h-32" />}>
+                              <def.settings />
+                            </Suspense>
                           </div>
                         )}
                       </li>

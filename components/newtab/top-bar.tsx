@@ -1,9 +1,9 @@
 import { Check, LayoutDashboard, Settings } from "lucide-react";
 import { openOptions } from "@/lib/open-options";
-import { useClock } from "@/hooks/use-clock";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettings } from "@/hooks/use-settings";
 import { useEditMode } from "@/components/newtab/edit-mode";
+import { Clock } from "@/components/newtab/clock";
 import { LogoIcon } from "@/components/shared/logo-icon";
 import { SearchBar } from "@/components/newtab/search-bar";
 import { ProfileLinks } from "@/components/newtab/profile-links";
@@ -11,13 +11,6 @@ import { HeaderWeather } from "@/components/newtab/header-weather";
 import { Separator } from "@ui-sdk/react/separator";
 import { Button } from "@ui-sdk/react/button";
 import { Hint } from "@/components/shared/hint";
-
-function greeting(hour: number): string {
-  if (hour < 5) return "Still up";
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
-}
 
 /** Toggles Customize mode — a visible text button once there's room for one,
  *  an icon with a tooltip once there isn't. Works (and reads "Done") on any
@@ -50,18 +43,6 @@ function CustomizeButton() {
 export function TopBar() {
   const { settings } = useSettings();
   const name = settings.displayName.trim();
-  const now = useClock();
-  const time = now.toLocaleTimeString("en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-  const date = now.toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-
   return (
     // Below `sm` the search bar wraps onto its own full-width row while the
     // identity and the weather/menu cluster share the row above it. Shares
@@ -70,18 +51,7 @@ export function TopBar() {
       <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
         <LogoIcon size={26} className="shrink-0 text-foreground" />
         <Separator orientation="vertical" decorative className="h-7" />
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="font-mono text-lg font-semibold leading-none tracking-tight tabular-nums sm:text-xl">
-            {time}
-          </span>
-          <span className="truncate text-muted-foreground text-xs">
-            <span className="hidden lg:inline">
-              {greeting(now.getHours())}
-              {name && `, ${name}`} ·{" "}
-            </span>
-            {date}
-          </span>
-        </div>
+        <Clock name={name} />
         <div className="hidden sm:block">
           <ProfileLinks />
         </div>

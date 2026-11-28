@@ -1,29 +1,35 @@
 import { useState } from "react";
 import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
 import { toast } from "@ui-sdk/react/toast";
-import { useSettings } from "@/hooks/use-settings";
+import { useWakatimeKey } from "@/hooks/use-wakatime-key";
+import { requestAccess, WAKATIME_ORIGIN } from "@/lib/permissions";
 import { SettingsSection } from "@/components/settings/section";
 import { Badge } from "@/components/shared/badge";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { InputShell } from "@/components/shared/input-shell";
 
-/** The WakaTime API key form. Content-only (no page title) so it can sit
- *  inside the Widgets settings row or the new-tab configure sheet. */
 export function WakatimeConfig() {
-  const { settings, update } = useSettings();
-  const [key, setKey] = useState(settings.wakatimeApiKey);
+  const { ready } = useWakatimeKey();
+  return <ApiKeyForm key={String(ready)} />;
+}
+
+function ApiKeyForm() {
+  const { apiKey, save: saveKey } = useWakatimeKey();
+  const [key, setKey] = useState(apiKey);
   const [show, setShow] = useState(false);
-  const connected = settings.wakatimeApiKey.trim().length > 0;
+  const connected = apiKey.length > 0;
 
   const save = () => {
-    update({ ...settings, wakatimeApiKey: key.trim() });
-    toast.success(key.trim() ? "WakaTime API key saved." : "API key cleared.");
+    const next = key.trim();
+    if (next) void requestAccess(WAKATIME_ORIGIN);
+    void saveKey(next);
+    toast.success(next ? "WakaTime API key saved." : "API key cleared.");
   };
 
   const clear = () => {
     setKey("");
-    update({ ...settings, wakatimeApiKey: "" });
+    void saveKey("");
     toast("API key cleared.");
   };
 

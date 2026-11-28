@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
-import { ArrowUp, MessageSquare, Newspaper, RefreshCw, Settings2, WifiOff } from "lucide-react";
+import { useMemo } from "react";
+import { ArrowUp, MessageSquare, Newspaper, RefreshCw, Settings2, ShieldCheck, WifiOff } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { MINUTE } from "@/lib/cache";
+import { newsFeed } from "@/lib/feeds";
+import { newsFilterStore, type NewsFilter } from "@/lib/news-filter";
 import { compact, relativeTime } from "@/lib/format";
 import {
   SOURCES,
@@ -13,6 +14,8 @@ import {
 } from "@/lib/news";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useSettings } from "@/hooks/use-settings";
+import { useStored } from "@/hooks/use-stored";
+import { useHostAccess } from "@/hooks/use-host-access";
 import { useEditMode } from "@/components/newtab/edit-mode";
 import { ScrollFade } from "@/components/newtab/scroll-fade";
 import {
@@ -26,33 +29,18 @@ import { Skeleton } from "@/components/shared/skeleton";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { Hint } from "@/components/shared/hint";
 
-type Filter = "all" | SourceId;
-
-const FILTER_KEY = "newtab:news-filter:v1";
-
-function loadFilter(): Filter {
-  try {
-    return (localStorage.getItem(FILTER_KEY) as Filter) || "all";
-  } catch {
-    return "all";
-  }
-}
-
-/**
- * One source per call, not a loop over `SOURCES` — each needs its own stable
- * cache key and its own `enabled` flag, and the count of sources here is a
- * compile-time constant, so this doesn't run afoul of the rules of hooks.
- * Adding a fourth source means one more line in this list (plus its own
- * entry in `lib/news.ts` and `host_permissions`).
- */
-function useSourceFeed(source: NewsSource, enabled: boolean) {
-  const fetcher = useCallback(
-    (signal: AbortSignal) => source.fetch(30, signal),
-    [source],
-  );
-  return useCachedResource<NewsItem[]>(`news:${source.id}`, 10 * MINUTE, fetcher, {
-    enabled,
+function useSourceFeed(id: SourceId, enabled: boolean) {
+  const feed = useMemo(() => newsFeed(id), [id]);
+  const access = useHostAccess(feed.origin);
+  const resource = useCachedResource(feed.key, feed.ttl, feed.fetch, {
+    enabled: enabled && access.granted === true,
   });
+  return {
+    ...resource,
+    loading: resource.loading || (enabled && access.granted === null),
+    blocked: enabled && access.granted === false,
+    allow: access.request,
+  };
 }
 
 export function NewsPanel({ className }: { className?: string }) {
@@ -61,26 +49,14 @@ export function NewsPanel({ className }: { className?: string }) {
   const enabledIds = settings.newsSources;
 
   const feeds = {
-    hackernews: useSourceFeed(sourceById("hackernews")!, enabledIds.includes("hackernews")),
-    devto: useSourceFeed(sourceById("devto")!, enabledIds.includes("devto")),
-    lobsters: useSourceFeed(sourceById("lobsters")!, enabledIds.includes("lobsters")),
+    hackernews: useSourceFeed("hackernews", enabledIds.includes("hackernews")),
+    devto: useSourceFeed("devto", enabledIds.includes("devto")),
+    lobsters: useSourceFeed("lobsters", enabledIds.includes("lobsters")),
   } satisfies Record<SourceId, ReturnType<typeof useSourceFeed>>;
 
   const enabledSources = SOURCES.filter((s) => enabledIds.includes(s.id));
-  const [filter, setFilter] = useState<Filter>(loadFilter);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(FILTER_KEY, filter);
-    } catch {
-      // best-effort; a lost preference isn't worth surfacing
-    }
-  }, [filter]);
-
-  // A source that's since been disabled, or a stale value from before this
-  // source existed, quietly falls back to the safe default instead of
-  // showing an empty filtered view for a tab that no longer applies.
-  const activeFilter: Filter =
+  const filter = useStored(newsFilterStore);
+  const activeFilter: NewsFilter =
     filter === "all" || enabledIds.includes(filter) ? filter : "all";
 
   const refreshing = enabledSources.some((s) => feeds[s.id].refreshing);
@@ -118,7 +94,7 @@ export function NewsPanel({ className }: { className?: string }) {
         <div className="shrink-0 px-3.5 pb-2">
           <ToggleGroup
             value={[activeFilter]}
-            onValueChange={([next]) => next && setFilter(next as Filter)}
+            onValueChange={([next]) => next && void newsFilterStore.set(next as NewsFilter)}
             aria-label="Filter news by source"
             className="flex-wrap justify-start"
           >
@@ -170,7 +146,7 @@ function NewsList({
 }: {
   feeds: Record<SourceId, ReturnType<typeof useSourceFeed>>;
   enabledSources: NewsSource[];
-  filter: Filter;
+  filter: NewsFilter;
 }) {
   const anyData = enabledSources.some((s) => feeds[s.id].data);
   const allFailed = enabledSources.every((s) => feeds[s.id].error && !feeds[s.id].data);
@@ -178,6 +154,21 @@ function NewsList({
   const failedSources = enabledSources.filter(
     (s) => feeds[s.id].error && feeds[s.id].data,
   );
+
+  const blockedSources = enabledSources.filter((s) => feeds[s.id].blocked);
+  const shownSources =
+    filter === "all" ? enabledSources : enabledSources.filter((s) => s.id === filter);
+
+  if (shownSources.every((s) => feeds[s.id].blocked)) {
+    return (
+      <WidgetMessage
+        icon={<ShieldCheck />}
+        title={`${shownSources.map((s) => s.name).join(", ")} needs access`}
+        description="Allow this site to load its stories."
+        action={<Button onClick={feeds[shownSources[0].id].allow}>Allow access</Button>}
+      />
+    );
+  }
 
   if (allFailed) {
     return (
@@ -224,6 +215,21 @@ function NewsList({
           ))}
         </ol>
       </ScrollFade>
+      {blockedSources.map((source) => (
+        <p
+          key={source.id}
+          className="shrink-0 border-t border-border px-4 py-1.5 text-center text-xs text-muted-foreground"
+        >
+          {source.name} needs access ·{" "}
+          <button
+            type="button"
+            onClick={feeds[source.id].allow}
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            Allow
+          </button>
+        </p>
+      ))}
       {failedSources.length > 0 && (
         <p className="shrink-0 border-t border-border px-4 py-1.5 text-center text-xs text-muted-foreground">
           {failedSources.map((s) => s.name).join(", ")} unavailable ·{" "}

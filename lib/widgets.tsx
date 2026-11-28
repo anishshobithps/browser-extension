@@ -1,14 +1,35 @@
-import type { ComponentType } from "react";
+import { lazy, type ComponentType } from "react";
 import { Activity, LayoutGrid, ListTodo, Newspaper } from "lucide-react";
 import { SiGithub } from "react-icons/si";
-import { NewsPanel } from "@/components/newtab/news-panel";
-import { WakatimeWidget } from "@/components/newtab/wakatime-widget";
-import { QuickLinks } from "@/components/newtab/quick-links";
-import { GithubTrending } from "@/components/newtab/github-trending";
-import { TodoWidget } from "@/components/newtab/todo-widget";
-import { NewsSourcesConfig } from "@/components/settings/news-sources-config";
-import { WakatimeConfig } from "@/components/settings/wakatime-config";
-import { QuickLinksConfig } from "@/components/settings/quicklinks-config";
+
+const NewsPanel = lazy(() =>
+  import("@/components/newtab/news-panel").then((m) => ({ default: m.NewsPanel })),
+);
+const WakatimeWidget = lazy(() =>
+  import("@/components/newtab/wakatime-widget").then((m) => ({ default: m.WakatimeWidget })),
+);
+const QuickLinks = lazy(() =>
+  import("@/components/newtab/quick-links").then((m) => ({ default: m.QuickLinks })),
+);
+const GithubTrending = lazy(() =>
+  import("@/components/newtab/github-trending").then((m) => ({ default: m.GithubTrending })),
+);
+const TodoWidget = lazy(() =>
+  import("@/components/newtab/todo-widget").then((m) => ({ default: m.TodoWidget })),
+);
+const NewsSourcesConfig = lazy(() =>
+  import("@/components/settings/news-sources-config").then((m) => ({
+    default: m.NewsSourcesConfig,
+  })),
+);
+const WakatimeConfig = lazy(() =>
+  import("@/components/settings/wakatime-config").then((m) => ({ default: m.WakatimeConfig })),
+);
+const QuickLinksConfig = lazy(() =>
+  import("@/components/settings/quicklinks-config").then((m) => ({
+    default: m.QuickLinksConfig,
+  })),
+);
 
 /**
  * The catalog of widgets a user can place on their new tab. Adding a widget

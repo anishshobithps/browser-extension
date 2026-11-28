@@ -6,6 +6,11 @@
     <link rel="icon" type="image/png" href="/icon/32.png" />
     <title>New Tab</title>
     <meta name="manifest.type" content="browser_action" />
+    <meta name="color-scheme" content="light dark" />
+    <style>
+      html { background: oklch(1 0.005 155); }
+      @media (prefers-color-scheme: dark) { html { background: oklch(0.141 0.005 285.823); } }
+    </style>
   </head>
   <body>
     <div id="root"></div>
