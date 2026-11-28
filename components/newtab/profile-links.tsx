@@ -1,13 +1,17 @@
 import type { ReactNode } from "react";
 import { AtSign, Copy, MoreHorizontal } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import { PLATFORMS, profileUrl } from "@/lib/platforms";
 import type { Profile } from "@/lib/settings";
 import { useSettings } from "@/hooks/use-settings";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Hint } from "@/components/shared/hint";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react/popover";
 
 const INLINE_LIMIT = 5;
 
@@ -28,32 +32,22 @@ function ProfileLink({ profile }: { profile: Profile }) {
   const Icon = def.icon;
   const url = profileUrl(profile.platform, profile.handle);
 
-  const trigger = url ? (
-    <Button variant="ghost" size="icon-sm" asChild>
-      <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${def.name}, ${profile.handle}`}>
-        <Icon className="size-4" />
-      </a>
-    </Button>
-  ) : (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      onClick={() => copyHandle(profile)}
-      aria-label={`Copy ${def.name} handle, ${profile.handle}`}
-    >
-      <Icon className="size-4" />
-    </Button>
-  );
-
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>{trigger}</TooltipTrigger>
-      <TooltipContent>
-        {def.name} · {profile.handle}
-        {!url && " · copy"}
-      </TooltipContent>
-    </Tooltip>
+    <Hint
+      label={`${def.name} · ${profile.handle}${url ? "" : " · copy"}`}
+      data-variant="ghost"
+      aria-label={
+        url
+          ? `${def.name}, ${profile.handle}`
+          : `Copy ${def.name} handle, ${profile.handle}`
+      }
+      onClick={url ? undefined : () => copyHandle(profile)}
+      render={
+        url ? <a href={url} target="_blank" rel="noopener noreferrer" /> : undefined
+      }
+    >
+      <Icon aria-hidden="true" className="size-4" />
+    </Hint>
   );
 }
 
@@ -62,7 +56,7 @@ function ProfileRow({ profile }: { profile: Profile }) {
   const Icon = def.icon;
   const url = profileUrl(profile.platform, profile.handle);
   const rowClass =
-    "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors duration-150 ease-out hover:bg-accent";
+    "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start text-sm no-underline transition-colors duration-150 ease-out hover:bg-accent";
 
   if (url) {
     return (
@@ -85,21 +79,25 @@ function ProfileRow({ profile }: { profile: Profile }) {
 
 function ProfilesPopover({
   profiles,
-  trigger,
+  icon,
+  triggerLabel,
   label,
 }: {
   profiles: Profile[];
-  trigger: ReactNode;
+  icon: ReactNode;
+  triggerLabel: string;
   label: string;
 }) {
   return (
     <Popover>
-      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align="end" className="w-64 p-1.5">
-        <p className="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+      <PopoverTrigger data-variant="ghost" aria-label={triggerLabel}>
+        {icon}
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 gap-0 p-1.5">
+        <PopoverTitle className="px-2 py-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {label}
-        </p>
-        <ul className="space-y-0.5">
+        </PopoverTitle>
+        <ul className="flex flex-col gap-0.5">
           {profiles.map((p) => (
             <li key={p.id}>
               <ProfileRow profile={p} />
@@ -126,11 +124,8 @@ export function ProfileLinks() {
       <ProfilesPopover
         profiles={profiles}
         label="Profiles"
-        trigger={
-          <Button variant="ghost" size="icon-sm" aria-label={`Profiles (${profiles.length})`}>
-            <AtSign className="size-4" />
-          </Button>
-        }
+        triggerLabel={`Profiles (${profiles.length})`}
+        icon={<AtSign aria-hidden="true" className="size-4" />}
       />
     );
   }
@@ -147,11 +142,8 @@ export function ProfileLinks() {
         <ProfilesPopover
           profiles={overflow}
           label="More profiles"
-          trigger={
-            <Button variant="ghost" size="icon-sm" aria-label={`${overflow.length} more profiles`}>
-              <MoreHorizontal className="size-4" />
-            </Button>
-          }
+          triggerLabel={`${overflow.length} more profiles`}
+          icon={<MoreHorizontal aria-hidden="true" className="size-4" />}
         />
       )}
     </nav>

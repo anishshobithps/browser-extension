@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback } from "react";
 import {
   Activity,
   Flame,
@@ -33,25 +33,13 @@ import {
   WidgetBody,
   WidgetMessage,
 } from "@/components/newtab/widget-card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Badge } from "@/components/shared/badge";
+import { Button } from "@ui-sdk/react/button";
+import { Drawer, DrawerClose, DrawerTrigger } from "@ui-sdk/react/drawer";
+import { Skeleton } from "@/components/shared/skeleton";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import { Hint } from "@/components/shared/hint";
+import { SidePanel } from "@/components/shared/side-panel";
 
 const BREAKDOWNS: Array<{ id: Breakdown; label: string }> = [
   { id: "languages", label: "Languages" },
@@ -89,19 +77,14 @@ export function WakatimeWidget({ className }: { className?: string }) {
           apiKey && (
             <>
               {data && <WakaDetail data={data} />}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={refresh}
-                    aria-label="Refresh stats"
-                  >
-                    <RefreshCw className={cn(refreshing && "animate-spin")} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>{updatedLabel(updatedAt)}</TooltipContent>
-              </Tooltip>
+              <Hint
+                label={updatedLabel(updatedAt)}
+                data-variant="ghost"
+                onClick={refresh}
+                aria-label="Refresh stats"
+              >
+                <RefreshCw aria-hidden="true" className={cn(refreshing && "animate-spin")} />
+              </Hint>
             </>
           )
         }
@@ -113,7 +96,7 @@ export function WakatimeWidget({ className }: { className?: string }) {
             title="Track your coding time"
             description="Connect WakaTime to see hours, streaks, and languages here."
             action={
-              <Button size="sm" variant="outline" onClick={() => configure("wakatime")}>
+              <Button onClick={() => configure("wakatime")}>
                 <Settings2 className="size-3.5" /> Set API key
               </Button>
             }
@@ -126,7 +109,7 @@ export function WakatimeWidget({ className }: { className?: string }) {
             title="WakaTime rejected this API key"
             description="Double-check the key, then reconnect."
             action={
-              <Button size="sm" variant="outline" onClick={() => configure("wakatime")}>
+              <Button onClick={() => configure("wakatime")}>
                 <Settings2 className="size-3.5" /> Update key
               </Button>
             }
@@ -137,7 +120,7 @@ export function WakatimeWidget({ className }: { className?: string }) {
             title="Couldn't load WakaTime"
             description="Check your connection, then retry."
             action={
-              <Button size="sm" variant="outline" onClick={refresh}>
+              <Button onClick={refresh}>
                 <RefreshCw /> Retry
               </Button>
             }
@@ -162,7 +145,7 @@ function WakaSummary({ data }: { data: WakatimeStats }) {
             {data.totalText}
           </p>
           {data.streak > 1 && (
-            <Badge variant="secondary" className="gap-1 text-brand-text">
+            <Badge className="text-brand-text">
               <Flame className="size-3" />
               {data.streak}d streak
             </Badge>
@@ -228,30 +211,27 @@ function DailyChart({
         {days.map((day) => {
           const ratio = day.seconds / peak;
           return (
-            <Tooltip key={day.date}>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className="flex h-full min-w-0 flex-1 items-end rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-                  aria-label={`${dayLabel(day.date)}: ${shortDuration(day.seconds)}`}
-                >
-                  <span
-                    className="w-full rounded-[3px] bg-brand transition-opacity hover:opacity-100"
-                    style={{
-                      // Empty days keep a sliver so the week reads as seven bars.
-                      height: `${Math.max(ratio * 100, 3)}%`,
-                      opacity: day.seconds ? 0.4 + 0.6 * ratio : 0.15,
-                    }}
-                  />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <span className="font-medium">{dayLabel(day.date)}</span>
-                <span className="ml-1.5 font-mono text-muted-foreground tabular-nums">
-                  {shortDuration(day.seconds)}
-                </span>
-              </TooltipContent>
-            </Tooltip>
+            <Hint
+              key={day.date}
+              label={
+                <>
+                  <span className="font-medium">{dayLabel(day.date)}</span>
+                  <span className="ms-1.5 font-mono tabular-nums opacity-70">
+                    {shortDuration(day.seconds)}
+                  </span>
+                </>
+              }
+              className="flex h-full min-w-0 flex-1 items-end rounded-sm border-0 bg-transparent p-0 hover:bg-transparent"
+              aria-label={`${dayLabel(day.date)}: ${shortDuration(day.seconds)}`}
+            >
+              <span
+                className="w-full rounded-[3px] bg-brand transition-opacity hover:opacity-100"
+                style={{
+                  height: `${Math.max(ratio * 100, 3)}%`,
+                  opacity: day.seconds ? 0.4 + 0.6 * ratio : 0.15,
+                }}
+              />
+            </Hint>
           );
         })}
       </div>
@@ -273,29 +253,34 @@ function DailyChart({
 
 /** Full breakdown, a bottom drawer on phones, a side drawer on wider screens. */
 function WakaDetail({ data }: { data: WakatimeStats }) {
-  const [open, setOpen] = useState(false);
   const isWide = useMediaQuery("(min-width: 640px)");
 
   return (
-    <Drawer
-      open={open}
-      onOpenChange={setOpen}
-      direction={isWide ? "right" : "bottom"}
-    >
-      <DrawerTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label="View full stats">
-          <Maximize2 />
-        </Button>
+    <Drawer side={isWide ? "end" : "bottom"}>
+      <DrawerTrigger data-variant="ghost" aria-label="View full stats">
+        <Maximize2 aria-hidden="true" />
       </DrawerTrigger>
-      <DrawerContent className="sm:max-w-md">
-        <DrawerHeader className="shrink-0 border-b">
-          <DrawerTitle className="font-display tracking-tight">
-            Coding activity
-          </DrawerTitle>
-          <DrawerDescription>Last 7 days on WakaTime</DrawerDescription>
-        </DrawerHeader>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
+      <SidePanel
+        className="data-[side=left]:w-[min(28rem,100vw)] data-[side=right]:w-[min(28rem,100vw)]"
+        title="Coding activity"
+        description="Last 7 days on WakaTime"
+        footer={
+          <>
+            <Button
+              render={
+                <a
+                  href="https://wakatime.com/dashboard"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+              Open dashboard
+            </Button>
+            <DrawerClose data-variant="solid">Done</DrawerClose>
+          </>
+        }
+      >
           <div className="grid grid-cols-2 gap-px bg-border">
             <Stat label="Total" value={data.totalText} />
             <Stat label="Daily average" value={data.dailyAverageText} />
@@ -327,39 +312,21 @@ function WakaDetail({ data }: { data: WakatimeStats }) {
             </div>
           )}
 
-          <Tabs defaultValue="languages" className="gap-0">
-            <div className="border-b px-3 pt-2">
-              <TabsList variant="line" className="h-8 w-full">
-                {BREAKDOWNS.map((b) => (
-                  <TabsTrigger key={b.id} value={b.id}>
-                    {b.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
+          <Tabs defaultValue="languages">
+            <TabsList aria-label="Breakdown" className="px-3 pt-2">
+              {BREAKDOWNS.map((b) => (
+                <TabsTab key={b.id} value={b.id} className="flex-1 justify-center">
+                  {b.label}
+                </TabsTab>
+              ))}
+            </TabsList>
             {BREAKDOWNS.map((b) => (
-              <TabsContent key={b.id} value={b.id} className="mt-0 p-3">
+              <TabsPanel key={b.id} value={b.id} className="p-3">
                 <SliceBars slices={data[b.id]} empty={`No ${b.label.toLowerCase()} tracked.`} />
-              </TabsContent>
+              </TabsPanel>
             ))}
           </Tabs>
-        </div>
-
-        <DrawerFooter className="shrink-0 flex-row justify-between border-t">
-          <Button variant="outline" size="sm" asChild>
-            <a
-              href="https://wakatime.com/dashboard"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Open dashboard
-            </a>
-          </Button>
-          <DrawerClose asChild>
-            <Button size="sm">Done</Button>
-          </DrawerClose>
-        </DrawerFooter>
-      </DrawerContent>
+      </SidePanel>
     </Drawer>
   );
 }
@@ -413,7 +380,7 @@ function SliceBars({ slices, empty }: { slices: WakaSlice[]; empty: string }) {
               <span className="shrink-0 font-mono text-muted-foreground tabular-nums">
                 {shortDuration(s.seconds)}
               </span>
-              <span className="w-9 shrink-0 text-right font-mono text-muted-foreground tabular-nums">
+              <span className="w-9 shrink-0 text-end font-mono text-muted-foreground tabular-nums">
                 {s.percent.toFixed(1)}%
               </span>
             </div>

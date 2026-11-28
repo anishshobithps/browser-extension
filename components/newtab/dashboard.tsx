@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LayoutDashboard, Settings2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import GridLayout, { useContainerWidth, type Layout } from "react-grid-layout";
 import { cn } from "@/lib/cn";
 import {
@@ -23,7 +23,7 @@ import type { Settings } from "@/lib/settings";
 import { useEditMode } from "@/components/newtab/edit-mode";
 import { CustomizeBar } from "@/components/newtab/customize-bar";
 import { WidgetFrame } from "@/components/newtab/widget-frame";
-import { Button } from "@/components/ui/button";
+import { Button } from "@ui-sdk/react/button";
 
 export function Dashboard() {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
@@ -72,11 +72,11 @@ function useCustomizeActions(settings: Settings, update: (next: Settings) => voi
     if (!editing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"][data-open]')) return;
       setEditing(false);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [editing, setEditing]);
 
   const widgetName = (type: string) => (isWidgetType(type) ? WIDGETS[type].name : type);
@@ -102,7 +102,7 @@ function useCustomizeActions(settings: Settings, update: (next: Settings) => voi
       toast(`${name} removed.`, {
         action: {
           label: "Undo",
-          onClick: () =>
+          onAction: () =>
             update({ ...settingsRef.current, dashboard: [...settingsRef.current.dashboard, removed] }),
         },
       });
@@ -117,7 +117,7 @@ function useCustomizeActions(settings: Settings, update: (next: Settings) => voi
     toast("Layout reset to default.", {
       action: {
         label: "Undo",
-        onClick: () => update({ ...settingsRef.current, dashboard: previous }),
+        onAction: () => update({ ...settingsRef.current, dashboard: previous }),
       },
     });
   }, [update, announce]);
@@ -306,7 +306,7 @@ function StackedDashboard({
         <p className="max-w-xs text-balance text-sm text-muted-foreground">
           Your dashboard is empty. Add widgets to get started.
         </p>
-        <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+        <Button onClick={() => setEditing(true)}>
           <LayoutDashboard /> Add widgets
         </Button>
       </div>
@@ -334,9 +334,7 @@ function StackedDashboard({
                 <div className="no-drag absolute top-1.5 right-1.5 z-10 flex items-center gap-1">
                   {def.settings && (
                     <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-xs"
+                      data-size="xs"
                       className="bg-background"
                       onClick={() => configure(it.i as WidgetType)}
                       aria-label={`Configure ${def.name}`}
@@ -345,9 +343,7 @@ function StackedDashboard({
                     </Button>
                   )}
                   <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-xs"
+                    data-size="xs"
                     className="bg-background text-muted-foreground hover:text-destructive"
                     onClick={() => onRemove(it.i)}
                     aria-label={`Remove ${def.name}`}
@@ -389,7 +385,7 @@ function EmptyState({ onCustomize }: { onCustomize: () => void }) {
           Your dashboard is empty. Add widgets and arrange them however you like.
         </p>
       </div>
-      <Button size="sm" onClick={onCustomize}>
+      <Button data-variant="solid" onClick={onCustomize}>
         <LayoutDashboard /> Add widgets
       </Button>
     </div>

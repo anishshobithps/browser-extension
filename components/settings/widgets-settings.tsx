@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import {
   DEFAULT_LAYOUT,
   addWidget,
@@ -9,8 +9,8 @@ import {
 import { WIDGET_CATEGORIES, WIDGETS, WIDGET_TYPES, type WidgetType } from "@/lib/widgets";
 import { useSettings } from "@/hooks/use-settings";
 import { SettingsPage, SettingsSection } from "@/components/settings/section";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@ui-sdk/react/button";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 
 /**
  * One row per widget, grouped the same way the new-tab widget picker groups
@@ -56,7 +56,7 @@ export function WidgetsSettings() {
           </>
         }
         action={
-          <Button variant="outline" size="sm" onClick={reset}>
+          <Button onClick={reset}>
             <RotateCcw /> Reset layout
           </Button>
         }
@@ -95,10 +95,12 @@ export function WidgetsSettings() {
                             checked={on}
                             onCheckedChange={() => toggle(type)}
                             aria-label={`Show ${def.name} on new tab`}
-                          />
+                          >
+                            <SwitchThumb />
+                          </Switch>
                         </div>
                         {on && def.settings && (
-                          <div className="pb-5 pl-13">
+                          <div className="pb-5 ps-13">
                             <def.settings />
                           </div>
                         )}

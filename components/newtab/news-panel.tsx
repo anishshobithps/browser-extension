@@ -21,10 +21,10 @@ import {
   WidgetBody,
   WidgetMessage,
 } from "@/components/newtab/widget-card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Button } from "@ui-sdk/react/button";
+import { Skeleton } from "@/components/shared/skeleton";
+import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
+import { Hint } from "@/components/shared/hint";
 
 type Filter = "all" | SourceId;
 
@@ -98,21 +98,18 @@ export function NewsPanel({ className }: { className?: string }) {
         title="News"
         action={
           enabledSources.length > 0 && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={refreshAll}
-                  aria-label="Refresh all sources"
-                >
-                  <RefreshCw className={cn(refreshing && "animate-spin")} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                {oldestUpdate ? `Oldest source updated ${relativeTime(Math.floor(oldestUpdate / 1000))} ago` : "Refresh"}
-              </TooltipContent>
-            </Tooltip>
+            <Hint
+              label={
+                oldestUpdate
+                  ? `Oldest source updated ${relativeTime(Math.floor(oldestUpdate / 1000))} ago`
+                  : "Refresh"
+              }
+              data-variant="ghost"
+              onClick={refreshAll}
+              aria-label="Refresh all sources"
+            >
+              <RefreshCw aria-hidden="true" className={cn(refreshing && "animate-spin")} />
+            </Hint>
           )
         }
       />
@@ -120,21 +117,18 @@ export function NewsPanel({ className }: { className?: string }) {
       {enabledSources.length > 1 && (
         <div className="shrink-0 px-3.5 pb-2">
           <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            value={activeFilter}
-            onValueChange={(v) => v && setFilter(v as Filter)}
+            value={[activeFilter]}
+            onValueChange={([next]) => next && setFilter(next as Filter)}
             aria-label="Filter news by source"
             className="flex-wrap justify-start"
           >
-            <ToggleGroupItem value="all" aria-label="All sources">
+            <Toggle value="all" aria-label="All sources">
               All
-            </ToggleGroupItem>
+            </Toggle>
             {enabledSources.map((source) => {
               const Icon = source.icon;
               return (
-                <ToggleGroupItem
+                <Toggle
                   key={source.id}
                   value={source.id}
                   aria-label={source.name}
@@ -142,7 +136,7 @@ export function NewsPanel({ className }: { className?: string }) {
                 >
                   <Icon className="size-3.5" />
                   <span className="hidden @[22rem]:inline">{source.short}</span>
-                </ToggleGroupItem>
+                </Toggle>
               );
             })}
           </ToggleGroup>
@@ -156,7 +150,7 @@ export function NewsPanel({ className }: { className?: string }) {
             title="No sources selected"
             description="Choose at least one news source to fetch."
             action={
-              <Button size="sm" variant="outline" onClick={() => configure("news")}>
+              <Button onClick={() => configure("news")}>
                 <Settings2 className="size-3.5" /> Choose sources
               </Button>
             }
@@ -193,8 +187,6 @@ function NewsList({
         description="Check your connection, then retry."
         action={
           <Button
-            size="sm"
-            variant="outline"
             onClick={() => enabledSources.forEach((s) => feeds[s.id].refresh())}
           >
             <RefreshCw /> Retry

@@ -1,17 +1,13 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { ListTodo, Plus, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import { cn } from "@/lib/cn";
 import { ScrollFade } from "@/components/newtab/scroll-fade";
 import { WidgetCard, WidgetHeader, WidgetBody, WidgetMessage } from "@/components/newtab/widget-card";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { Button } from "@ui-sdk/react/button";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
+import { Input } from "@ui-sdk/react/input";
+import { InputShell } from "@/components/shared/input-shell";
 
 interface Todo {
   id: string;
@@ -59,7 +55,7 @@ export function TodoWidget({ className }: { className?: string }) {
     toast("Task removed.", {
       action: {
         label: "Undo",
-        onClick: () => setTodos((t) => [removed, ...t]),
+        onAction: () => setTodos((t) => [removed, ...t]),
       },
     });
   };
@@ -75,19 +71,18 @@ export function TodoWidget({ className }: { className?: string }) {
       />
       <WidgetBody>
         <form onSubmit={add} className="shrink-0 px-4 pt-1 pb-3">
-          <InputGroup>
-            <InputGroupInput
+          <InputShell className="pe-1">
+            <Input
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onValueChange={setText}
               placeholder="Add a task…"
               aria-label="Add a task"
+              className="text-foreground"
             />
-            <InputGroupAddon align="inline-end">
-              <InputGroupButton type="submit" aria-label="Add task">
-                <Plus />
-              </InputGroupButton>
-            </InputGroupAddon>
-          </InputGroup>
+            <Button type="submit" data-variant="ghost" data-size="xs" aria-label="Add task">
+              <Plus aria-hidden="true" />
+            </Button>
+          </InputShell>
         </form>
 
         {todos.length === 0 ? (
@@ -107,8 +102,10 @@ export function TodoWidget({ className }: { className?: string }) {
                   <Checkbox
                     checked={todo.done}
                     onCheckedChange={() => toggle(todo.id)}
-                    aria-label={todo.done ? `Mark "${todo.text}" as not done` : `Mark "${todo.text}" as done`}
-                  />
+                    aria-label={`Done: ${todo.text}`}
+                  >
+                    <CheckboxIndicator />
+                  </Checkbox>
                   <span
                     className={cn(
                       "min-w-0 flex-1 truncate text-sm",
@@ -118,8 +115,7 @@ export function TodoWidget({ className }: { className?: string }) {
                     {todo.text}
                   </span>
                   <Button
-                    variant="outline"
-                    size="icon-xs"
+                    data-size="xs"
                     onClick={() => remove(todo.id)}
                     aria-label={`Delete "${todo.text}"`}
                     className="shrink-0 opacity-0 transition-opacity duration-150 ease-out group-hover:opacity-100 group-focus-within:opacity-100 hover:text-destructive focus-visible:opacity-100"

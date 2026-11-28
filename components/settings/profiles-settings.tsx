@@ -1,6 +1,6 @@
 import { type FormEvent, useId, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Link2, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import { cn } from "@/lib/cn";
 import { PLATFORM_IDS, PLATFORMS, profileUrl, toHandle, type PlatformId } from "@/lib/platforms";
 import type { Profile } from "@/lib/settings";
@@ -10,10 +10,10 @@ import {
   SettingsPage,
   SettingsSection,
 } from "@/components/settings/section";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Button } from "@ui-sdk/react/button";
+import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 
 /** A native `<select>`, styled to match `Input` — a dropdown of ten fixed
  *  platform options has no need for a headless combobox. */
@@ -47,7 +47,6 @@ export function ProfilesSettings() {
   const [platform, setPlatform] = useState<PlatformId>("github");
   const [handle, setHandle] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const handleId = useId();
   const platformId = useId();
   const handleRef = useRef<HTMLInputElement>(null);
 
@@ -94,7 +93,7 @@ export function ProfilesSettings() {
     toast(`Removed ${profileLabel(removed)}.`, {
       action: {
         label: "Undo",
-        onClick: () => {
+        onAction: () => {
           const restored = [...profiles];
           restored.splice(index, 0, removed);
           update({ ...settings, profiles: restored });
@@ -144,37 +143,32 @@ export function ProfilesSettings() {
       <SettingsSection title="Add a profile">
         <form onSubmit={add} noValidate className="max-w-lg space-y-4">
           <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
-            <div className="space-y-1.5">
-              <Label htmlFor={platformId}>Platform</Label>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor={platformId} className="text-sm font-medium">
+                Platform
+              </label>
               <PlatformSelect id={platformId} value={platform} onChange={setPlatform} />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor={handleId}>Handle</Label>
+            <Field invalid={!!error}>
+              <FieldLabel>Handle</FieldLabel>
               <Input
-                id={handleId}
                 ref={handleRef}
                 value={handle}
-                onChange={(e) => {
-                  setHandle(e.target.value);
+                onValueChange={(next) => {
+                  setHandle(next);
                   if (error) setError(null);
                 }}
                 placeholder={PLATFORMS[platform].placeholder}
                 className="font-mono"
-                aria-invalid={!!error}
-                aria-describedby={error ? `${handleId}-error` : undefined}
               />
-              {error && (
-                <p id={`${handleId}-error`} className="text-xs text-destructive">
-                  {error}
-                </p>
-              )}
-            </div>
+              {error && <FieldError>{error}</FieldError>}
+            </Field>
           </div>
           {previewUrl && (
             <p className="truncate font-mono text-xs text-muted-foreground">{previewUrl}</p>
           )}
           <div className="flex justify-end">
-            <Button type="submit" size="sm">
+            <Button type="submit" data-variant="solid">
               <Plus /> Add profile
             </Button>
           </div>
@@ -213,7 +207,6 @@ function ProfileRow({
   const Icon = def?.icon ?? Link2;
   const name = def?.name ?? profile.platform;
   const url = def ? profileUrl(profile.platform, profile.handle) : null;
-  const switchId = `profile-${profile.id}`;
 
   return (
     <li className={cn("flex items-center gap-3 py-3", !profile.enabled && "opacity-60")}>
@@ -228,9 +221,7 @@ function ProfileRow({
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
         <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
+          data-variant="ghost"
           onClick={onMoveUp}
           disabled={isFirst}
           aria-label={`Move ${name} up`}
@@ -238,9 +229,7 @@ function ProfileRow({
           <ArrowUp />
         </Button>
         <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
+          data-variant="ghost"
           onClick={onMoveDown}
           disabled={isLast}
           aria-label={`Move ${name} down`}
@@ -248,15 +237,14 @@ function ProfileRow({
           <ArrowDown />
         </Button>
         <Switch
-          id={switchId}
           checked={profile.enabled}
           onCheckedChange={onToggle}
           aria-label={profile.enabled ? `Hide ${name}` : `Show ${name}`}
-        />
+        >
+          <SwitchThumb />
+        </Switch>
         <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
+          data-variant="ghost"
           className="text-muted-foreground hover:text-destructive"
           onClick={onRemove}
           aria-label={`Remove ${name}`}

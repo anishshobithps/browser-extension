@@ -1,13 +1,13 @@
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link2, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import { DEFAULT_QUICK_LINKS } from "@/lib/settings";
 import { useSettings } from "@/hooks/use-settings";
 import { LinkIcon } from "@/components/shared/link-icons";
 import { SettingsEmpty, SettingsSection } from "@/components/settings/section";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@ui-sdk/react/button";
+import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
 
 function normalizeUrl(raw: string): string | null {
   const trimmed = raw.trim();
@@ -29,8 +29,6 @@ export function QuickLinksConfig() {
   const [label, setLabel] = useState("");
   const [url, setUrl] = useState("");
   const [errors, setErrors] = useState<{ label?: string; url?: string }>({});
-  const labelId = useId();
-  const urlId = useId();
   const labelRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
 
@@ -83,7 +81,7 @@ export function QuickLinksConfig() {
           </>
         }
         action={
-          <Button variant="outline" size="sm" onClick={reset}>
+          <Button onClick={reset}>
             <RotateCcw /> Reset to defaults
           </Button>
         }
@@ -111,9 +109,7 @@ export function QuickLinksConfig() {
                     </p>
                   </div>
                   <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
+                    data-variant="ghost"
                     className="shrink-0 text-muted-foreground hover:text-destructive"
                     onClick={() => remove(link.id, link.label)}
                     aria-label={`Remove ${link.label}`}
@@ -130,44 +126,30 @@ export function QuickLinksConfig() {
       <SettingsSection title="Add a link">
         <form onSubmit={add} noValidate className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
-            <div className="space-y-1.5">
-              <Label htmlFor={labelId}>Label</Label>
+            <Field invalid={!!errors.label}>
+              <FieldLabel>Label</FieldLabel>
               <Input
-                id={labelId}
                 ref={labelRef}
                 value={label}
-                onChange={(e) => setLabel(e.target.value)}
+                onValueChange={setLabel}
                 placeholder="GitHub"
-                aria-invalid={!!errors.label}
-                aria-describedby={errors.label ? `${labelId}-error` : undefined}
               />
-              {errors.label && (
-                <p id={`${labelId}-error`} className="text-xs text-destructive">
-                  {errors.label}
-                </p>
-              )}
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor={urlId}>URL</Label>
+              {errors.label && <FieldError>{errors.label}</FieldError>}
+            </Field>
+            <Field invalid={!!errors.url}>
+              <FieldLabel>URL</FieldLabel>
               <Input
-                id={urlId}
                 ref={urlRef}
                 value={url}
-                onChange={(e) => setUrl(e.target.value)}
+                onValueChange={setUrl}
                 placeholder="https://github.com"
                 className="font-mono"
-                aria-invalid={!!errors.url}
-                aria-describedby={errors.url ? `${urlId}-error` : undefined}
               />
-              {errors.url && (
-                <p id={`${urlId}-error`} className="text-xs text-destructive">
-                  {errors.url}
-                </p>
-              )}
-            </div>
+              {errors.url && <FieldError>{errors.url}</FieldError>}
+            </Field>
           </div>
           <div className="flex justify-end">
-            <Button type="submit" size="sm">
+            <Button type="submit" data-variant="solid">
               <Plus /> Add link
             </Button>
           </div>

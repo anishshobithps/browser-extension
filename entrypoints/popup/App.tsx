@@ -3,8 +3,8 @@ import { Plus, Settings } from "lucide-react";
 import { openNewTab } from "@/lib/open-newtab";
 import { openOptions } from "@/lib/open-options";
 import { LogoIcon } from "@/components/shared/logo-icon";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@ui-sdk/react/button";
+import { Separator } from "@ui-sdk/react/separator";
 
 interface Action {
   label: string;
@@ -45,15 +45,15 @@ function App() {
         </div>
       </header>
 
-      <Separator />
+      <Separator decorative />
 
       <nav className="flex flex-col gap-1 p-2">
         {actions.map(({ label, hint, Icon, onClick }) => (
           <Button
             key={label}
-            variant="ghost"
+            data-variant="ghost"
             onClick={onClick}
-            className="group h-auto justify-start gap-3 rounded-lg px-3 py-2.5 font-normal"
+            className="group h-auto justify-start gap-3 rounded-lg px-3 py-2.5 text-start font-normal"
           >
             <Icon className="size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
             <span className="flex min-w-0 flex-col items-start gap-0.5">

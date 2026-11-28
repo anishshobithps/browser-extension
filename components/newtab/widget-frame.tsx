@@ -2,7 +2,7 @@ import { useId, type KeyboardEvent } from "react";
 import { GripVertical, Settings2, X } from "lucide-react";
 import { WIDGETS, type WidgetType } from "@/lib/widgets";
 import { useEditMode } from "@/components/newtab/edit-mode";
-import { Button } from "@/components/ui/button";
+import { Button } from "@ui-sdk/react/button";
 
 interface WidgetFrameProps {
   type: WidgetType;
@@ -85,8 +85,7 @@ export function WidgetFrame({
         {def.settings && (
           <Button
             type="button"
-            variant="outline"
-            size="icon-xs"
+            data-size="xs"
             className="bg-background"
             onClick={() => configure(type)}
             aria-label={`Configure ${def.name}`}
@@ -96,8 +95,7 @@ export function WidgetFrame({
         )}
         <Button
           type="button"
-          variant="outline"
-          size="icon-xs"
+          data-size="xs"
           className="bg-background text-muted-foreground hover:text-destructive"
           onClick={onRemove}
           aria-label={`Remove ${def.name}`}

@@ -1,17 +1,12 @@
 import { useState } from "react";
 import { CheckCircle2, Eye, EyeOff, KeyRound } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import { useSettings } from "@/hooks/use-settings";
 import { SettingsSection } from "@/components/settings/section";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { Badge } from "@/components/shared/badge";
+import { Button } from "@ui-sdk/react/button";
+import { Input } from "@ui-sdk/react/input";
+import { InputShell } from "@/components/shared/input-shell";
 
 /** The WakaTime API key form. Content-only (no page title) so it can sit
  *  inside the Widgets settings row or the new-tab configure sheet. */
@@ -38,39 +33,34 @@ export function WakatimeConfig() {
       description="Stored only in this browser and sent directly to WakaTime."
       action={
         connected ? (
-          <Badge variant="secondary" className="gap-1 text-brand-text">
+          <Badge className="text-brand-text">
             <CheckCircle2 className="size-3" /> Connected
           </Badge>
         ) : null
       }
     >
       <div className="max-w-lg space-y-3">
-        <Label htmlFor="waka-key" className="sr-only">
-          API key
-        </Label>
-        <InputGroup>
-          <InputGroupAddon>
-            <KeyRound className="text-muted-foreground" />
-          </InputGroupAddon>
-          <InputGroupInput
-            id="waka-key"
+        <InputShell className="pe-1">
+          <KeyRound aria-hidden="true" />
+          <Input
             type={show ? "text" : "password"}
             value={key}
-            onChange={(e) => setKey(e.target.value)}
+            onValueChange={setKey}
             placeholder="waka_xxxxxxxx-xxxx-xxxx"
+            aria-label="API key"
             autoComplete="off"
             spellCheck={false}
-            className="font-mono"
+            className="font-mono text-foreground"
           />
-          <InputGroupAddon align="inline-end">
-            <InputGroupButton
-              onClick={() => setShow((s) => !s)}
-              aria-label={show ? "Hide key" : "Show key"}
-            >
-              {show ? <EyeOff /> : <Eye />}
-            </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
+          <Button
+            data-variant="ghost"
+            data-size="xs"
+            onClick={() => setShow((s) => !s)}
+            aria-label={show ? "Hide key" : "Show key"}
+          >
+            {show ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+          </Button>
+        </InputShell>
         <p className="text-xs text-muted-foreground">
           Find it at{" "}
           <a
@@ -85,14 +75,12 @@ export function WakatimeConfig() {
         </p>
         <div className="flex justify-end gap-2 pt-1">
           <Button
-            variant="outline"
-            size="sm"
             onClick={clear}
             disabled={!connected && !key}
           >
             Clear
           </Button>
-          <Button size="sm" onClick={save}>
+          <Button data-variant="solid" onClick={save}>
             Save
           </Button>
         </div>
