@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import { useSettings } from "@/hooks/use-settings";
 import {
   SettingsPage,
   SettingsRow,
   SettingsRows,
 } from "@/components/settings/section";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@ui-sdk/react/button";
+import { Input } from "@ui-sdk/react/input";
 
 export function GeneralSettings() {
   const { settings, update } = useSettings();
@@ -32,16 +32,16 @@ export function GeneralSettings() {
           htmlFor="display-name"
           description="Used in the greeting (“Good morning, …”). Leave it blank to greet without a name."
         >
-          <div className="space-y-3">
+          <div className="flex flex-col items-start gap-3">
             <Input
               id="display-name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onValueChange={setName}
               onKeyDown={(e) => e.key === "Enter" && dirty && save()}
               placeholder="Your name"
               autoComplete="off"
             />
-            <Button onClick={save} disabled={!dirty} size="sm">
+            <Button onClick={save} disabled={!dirty} data-variant="solid">
               Save
             </Button>
           </div>

@@ -2,7 +2,7 @@ import { Check, RotateCcw, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { WidgetType } from "@/lib/widgets";
 import { WidgetPicker } from "@/components/newtab/widget-picker";
-import { Button } from "@/components/ui/button";
+import { Button } from "@ui-sdk/react/button";
 
 /** The only chrome that exists solely because Customize mode is active — a
  *  floating, self-contained toolbar so the rest of the page stays exactly
@@ -44,21 +44,21 @@ export function CustomizeBar({
       )}
       <div
         className={cn(
-          "pointer-events-auto flex items-center gap-1.5 rounded-full border bg-background/95 p-1.5 pl-3.5 shadow-lg backdrop-blur transition-[opacity,transform] duration-200 ease-out",
+          "pointer-events-auto flex items-center gap-1.5 rounded-full border bg-background/95 p-1.5 ps-3.5 shadow-lg backdrop-blur transition-[opacity,transform] duration-200 ease-out",
           visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
         )}
       >
-        <span className="pr-1 font-display text-xs font-medium text-muted-foreground">
+        <span className="pe-1 font-display text-xs font-medium text-muted-foreground">
           Customizing
         </span>
         <WidgetPicker placed={placed} onAdd={onAdd} onRemove={onRemove} />
-        <Button size="sm" variant="ghost" className="no-drag" onClick={onReset}>
+        <Button data-variant="ghost" className="no-drag" onClick={onReset}>
           <RotateCcw /> Reset
         </Button>
-        <Button size="sm" variant="ghost" className="no-drag" onClick={onCancel}>
+        <Button data-variant="ghost" className="no-drag" onClick={onCancel}>
           <X /> Cancel
         </Button>
-        <Button size="sm" className="no-drag" onClick={onDone}>
+        <Button data-variant="solid" className="no-drag" onClick={onDone}>
           <Check /> Done
         </Button>
       </div>

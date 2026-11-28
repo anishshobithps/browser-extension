@@ -3,11 +3,8 @@ import { CornerDownLeft, Search } from "lucide-react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useSettings } from "@/hooks/use-settings";
 import type { Bang } from "@/lib/settings";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { Input } from "@ui-sdk/react/input";
+import { InputShell } from "@/components/shared/input-shell";
 
 function matchBang(input: string, bangs: Bang[]): Bang | null {
   const first = input.trimStart().split(" ")[0]?.toLowerCase();
@@ -60,35 +57,32 @@ export function SearchBar() {
 
   return (
     <form onSubmit={submit} className="w-full max-w-xl min-w-0">
-      <InputGroup className="h-9 rounded-full bg-muted/40 sm:h-10">
-        <InputGroupAddon>
-          <Search className="text-muted-foreground" />
-        </InputGroupAddon>
-        <InputGroupInput
+      <InputShell className="rounded-full bg-muted/40 sm:h-10">
+        <Search aria-hidden="true" />
+        <Input
           ref={inputRef}
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onValueChange={setValue}
           spellCheck={false}
           autoComplete="off"
           placeholder={
             isWide ? "Search the web…  try gh · npm · mdn" : "Search the web…"
           }
           aria-label="Search"
+          className="text-foreground"
         />
-        <InputGroupAddon align="inline-end">
-          {activeBang ? (
-            <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] text-brand-text">
-              {activeBang.label}
-            </span>
-          ) : value ? (
-            <kbd className="inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-              <CornerDownLeft className="size-3" />
-            </kbd>
-          ) : (
-            <span className="font-mono text-[10px] text-muted-foreground">/</span>
-          )}
-        </InputGroupAddon>
-      </InputGroup>
+        {activeBang ? (
+          <span className="rounded-full bg-brand/15 px-2 py-0.5 font-mono text-[10px] text-brand-text">
+            {activeBang.label}
+          </span>
+        ) : value ? (
+          <kbd className="inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
+            <CornerDownLeft className="size-3" />
+          </kbd>
+        ) : (
+          <span className="font-mono text-[10px] text-muted-foreground">/</span>
+        )}
+      </InputShell>
     </form>
   );
 }

@@ -8,9 +8,9 @@ import { LogoIcon } from "@/components/shared/logo-icon";
 import { SearchBar } from "@/components/newtab/search-bar";
 import { ProfileLinks } from "@/components/newtab/profile-links";
 import { HeaderWeather } from "@/components/newtab/header-weather";
-import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Separator } from "@ui-sdk/react/separator";
+import { Button } from "@ui-sdk/react/button";
+import { Hint } from "@/components/shared/hint";
 
 function greeting(hour: number): string {
   if (hour < 5) return "Still up";
@@ -30,25 +30,20 @@ function CustomizeButton() {
 
   if (isWide) {
     return (
-      <Button variant={editing ? "default" : "outline"} size="sm" onClick={toggle}>
-        <Icon /> {label}
+      <Button data-variant={editing ? "solid" : undefined} onClick={toggle}>
+        <Icon aria-hidden="true" /> {label}
       </Button>
     );
   }
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant={editing ? "default" : "ghost"}
-          size="icon-sm"
-          onClick={toggle}
-          aria-label={label}
-        >
-          <Icon className="size-4" />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <Hint
+      label={label}
+      data-variant={editing ? "solid" : "ghost"}
+      onClick={toggle}
+      aria-label={label}
+    >
+      <Icon aria-hidden="true" />
+    </Hint>
   );
 }
 
@@ -74,7 +69,7 @@ export function TopBar() {
     <header className="mx-auto flex w-full max-w-dashboard flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:flex-nowrap sm:gap-4 sm:px-4 lg:gap-5">
       <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
         <LogoIcon size={26} className="shrink-0 text-foreground" />
-        <Separator orientation="vertical" className="!h-7" />
+        <Separator orientation="vertical" decorative className="h-7" />
         <div className="flex min-w-0 flex-col gap-1">
           <span className="font-mono text-lg font-semibold leading-none tracking-tight tabular-nums sm:text-xl">
             {time}
@@ -96,18 +91,18 @@ export function TopBar() {
         <SearchBar />
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0 sm:gap-3">
+      <div className="ms-auto flex shrink-0 items-center gap-2 sm:ms-0 sm:gap-3">
         <HeaderWeather />
-        <Separator orientation="vertical" className="!h-7 hidden sm:block" />
+        <Separator orientation="vertical" decorative className="hidden h-7 sm:block" />
         <CustomizeButton />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon-sm" onClick={() => openOptions()} aria-label="Settings">
-              <Settings className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Settings</TooltipContent>
-        </Tooltip>
+        <Hint
+          label="Settings"
+          data-variant="ghost"
+          onClick={() => openOptions()}
+          aria-label="Settings"
+        >
+          <Settings aria-hidden="true" />
+        </Hint>
       </div>
     </header>
   );

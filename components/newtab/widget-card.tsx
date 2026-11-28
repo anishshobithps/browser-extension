@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import { RotateCw, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/cn";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { Button } from "@ui-sdk/react/button";
 import { ErrorBoundary } from "@/components/shared/error-boundary";
 
 function WidgetFallback() {
@@ -12,7 +11,7 @@ function WidgetFallback() {
       title="This widget couldn't render"
       description="Something in it broke while drawing."
       action={
-        <Button size="sm" variant="outline" onClick={() => window.location.reload()}>
+        <Button onClick={() => window.location.reload()}>
           <RotateCw /> Reload tab
         </Button>
       }
@@ -28,14 +27,14 @@ export function WidgetCard({
   children: ReactNode;
 }) {
   return (
-    <Card
+    <div
       className={cn(
-        "flex min-h-0 flex-col gap-0 overflow-hidden rounded-xl p-0",
+        "flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card text-card-foreground",
         className,
       )}
     >
       <ErrorBoundary fallback={<WidgetFallback />}>{children}</ErrorBoundary>
-    </Card>
+    </div>
   );
 }
 
@@ -84,7 +83,7 @@ export function WidgetHeader({
       {(meta || action) && (
         <div className="flex shrink-0 items-center gap-0.5">
           {meta && (
-            <span className="mr-1 font-mono text-xs text-muted-foreground tabular-nums">
+            <span className="me-1 font-mono text-xs text-muted-foreground tabular-nums">
               {meta}
             </span>
           )}

@@ -1,7 +1,7 @@
 import { SOURCES } from "@/lib/news";
 import { useSettings } from "@/hooks/use-settings";
 import { SettingsSection } from "@/components/settings/section";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 
 /** Which sources the News widget fetches. Content-only (no page title) so it
  *  can sit inside the Widgets settings row or the new-tab configure sheet. */
@@ -46,8 +46,10 @@ export function NewsSourcesConfig() {
                 <Checkbox
                   checked={on}
                   onCheckedChange={() => toggle(source.id)}
-                  aria-label={`Toggle ${source.name}`}
-                />
+                  aria-label={source.name}
+                >
+                  <CheckboxIndicator />
+                </Checkbox>
               </label>
             </li>
           );

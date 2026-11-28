@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { Plus, RotateCcw, Search, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import { DEFAULT_BANGS } from "@/lib/settings";
 import { useSettings } from "@/hooks/use-settings";
 import {
@@ -8,10 +8,10 @@ import {
   SettingsPage,
   SettingsSection,
 } from "@/components/settings/section";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/shared/badge";
+import { Button } from "@ui-sdk/react/button";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
 
 export function BangsSettings() {
   const { settings, update } = useSettings();
@@ -75,7 +75,7 @@ export function BangsSettings() {
           </>
         }
         action={
-          <Button variant="outline" size="sm" onClick={reset}>
+          <Button onClick={reset}>
             <RotateCcw /> Reset to defaults
           </Button>
         }
@@ -89,7 +89,7 @@ export function BangsSettings() {
             <ul className="divide-y divide-border">
               {settings.bangs.map((b) => (
               <li key={b.prefix} className="flex items-center gap-3 py-3">
-                <Badge variant="secondary" className="shrink-0 font-mono">
+                <Badge className="font-mono">
                   {b.prefix}
                 </Badge>
                 <div className="min-w-0 flex-1">
@@ -101,9 +101,7 @@ export function BangsSettings() {
                   </p>
                 </div>
                 <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
+                  data-variant="ghost"
                   className="shrink-0 text-muted-foreground hover:text-destructive"
                   onClick={() => remove(b.prefix)}
                   aria-label={`Remove ${b.prefix}`}
@@ -120,38 +118,35 @@ export function BangsSettings() {
       <SettingsSection title="Add a bang">
         <form onSubmit={add} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-            <div className="space-y-1.5">
-              <Label htmlFor="bang-prefix">Prefix</Label>
+            <Field>
+              <FieldLabel>Prefix</FieldLabel>
               <Input
-                id="bang-prefix"
                 value={prefix}
-                onChange={(e) => setPrefix(e.target.value)}
+                onValueChange={setPrefix}
                 placeholder="gh"
                 className="font-mono"
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="bang-label">Label</Label>
+            </Field>
+            <Field>
+              <FieldLabel>Label</FieldLabel>
               <Input
-                id="bang-label"
                 value={label}
-                onChange={(e) => setLabel(e.target.value)}
+                onValueChange={setLabel}
                 placeholder="GitHub"
               />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="bang-url">URL template</Label>
+            </Field>
+            <Field className="sm:col-span-2">
+              <FieldLabel>URL template</FieldLabel>
               <Input
-                id="bang-url"
                 value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://ui.shadcn.com/search?q=%s"
+                onValueChange={setUrl}
+                placeholder="https://example.com/search?q=%s"
                 className="font-mono"
               />
-            </div>
+            </Field>
           </div>
           <div className="flex justify-end">
-            <Button type="submit" size="sm">
+            <Button type="submit" data-variant="solid">
               <Plus /> Add bang
             </Button>
           </div>

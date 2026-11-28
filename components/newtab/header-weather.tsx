@@ -7,8 +7,13 @@ import { getWeather, type WeatherSnapshot } from "@/lib/weather";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { useThemeMode } from "@/hooks/use-theme";
 import { weatherIcon } from "@/components/shared/source-icons";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Skeleton } from "@/components/shared/skeleton";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react/popover";
 
 /** Compact weather readout in the top bar. One Popover at every width — a
  *  hover tooltip doesn't exist on touch, and a drawer for the same handful
@@ -28,22 +33,20 @@ export function HeaderWeather({ className }: { className?: string }) {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="rounded-full px-1 py-0.5 transition-colors duration-150 ease-out hover:bg-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          aria-label={`Weather: ${data.tempC}° and ${data.condition} in ${data.location.city}`}
-        >
-          <WeatherSummary data={data} className={className} />
-        </button>
+      <PopoverTrigger
+        data-variant="ghost"
+        className="h-auto rounded-full px-1 py-0.5"
+        aria-label={`Weather: ${data.tempC}° and ${data.condition} in ${data.location.city}`}
+      >
+        <WeatherSummary data={data} className={className} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-60">
         <div className="space-y-3">
           <div>
-            <p className="flex items-center gap-1.5 font-display text-sm font-semibold tracking-tight">
+            <PopoverTitle className="flex items-center gap-1.5 font-display text-sm font-semibold tracking-tight">
               <MapPin className="size-3.5 text-muted-foreground" />
               {data.location.city}
-            </p>
+            </PopoverTitle>
             <p className="text-xs text-muted-foreground">
               {data.condition} · feels like {data.feelsLikeC}°
             </p>
@@ -101,7 +104,7 @@ function WeatherSummary({
       </span>
       {data.aqi != null && (
         <span
-          className="ml-0.5 size-2 shrink-0 rounded-full"
+          className="ms-0.5 size-2 shrink-0 rounded-full"
           style={{ backgroundColor: aqiBand(data.aqi, mode).color }}
         />
       )}

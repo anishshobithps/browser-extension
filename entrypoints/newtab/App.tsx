@@ -1,6 +1,5 @@
 import { useCallback, useState } from "react";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Toaster } from "@/components/ui/sonner";
+import { ToastRegion } from "@ui-sdk/react/toast";
 import { TopBar } from "@/components/newtab/top-bar";
 import { Dashboard } from "@/components/newtab/dashboard";
 import { EditModeProvider } from "@/components/newtab/edit-mode";
@@ -17,7 +16,6 @@ function App() {
 
   return (
     <EditModeProvider onAnnounce={announce}>
-      <TooltipProvider delayDuration={200}>
         <div className="relative flex h-[100svh] w-full flex-col overflow-hidden bg-background text-foreground">
           <h1 className="sr-only">New Tab dashboard</h1>
           <div
@@ -39,8 +37,7 @@ function App() {
           </div>
         </div>
         <WidgetConfigSheet />
-        <Toaster position="bottom-right" />
-      </TooltipProvider>
+        <ToastRegion />
     </EditModeProvider>
   );
 }

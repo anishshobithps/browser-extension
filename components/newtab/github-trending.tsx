@@ -15,9 +15,9 @@ import {
   WidgetBody,
   WidgetMessage,
 } from "@/components/newtab/widget-card";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Button } from "@ui-sdk/react/button";
+import { Skeleton } from "@/components/shared/skeleton";
+import { Hint } from "@/components/shared/hint";
 
 export function GithubTrending({ className }: { className?: string }) {
   const fetcher = useCallback(
@@ -34,19 +34,14 @@ export function GithubTrending({ className }: { className?: string }) {
         title="Trending"
         href="https://github.com/trending"
         action={
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={refresh}
-                aria-label="Refresh trending"
-              >
-                <RefreshCw className={cn(refreshing && "animate-spin")} />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{updatedLabel(updatedAt)}</TooltipContent>
-          </Tooltip>
+          <Hint
+            label={updatedLabel(updatedAt)}
+            data-variant="ghost"
+            onClick={refresh}
+            aria-label="Refresh trending"
+          >
+            <RefreshCw aria-hidden="true" className={cn(refreshing && "animate-spin")} />
+          </Hint>
         }
       />
       <WidgetBody className="@container">
@@ -56,7 +51,7 @@ export function GithubTrending({ className }: { className?: string }) {
             title="Couldn't load Trending"
             description="Check your connection, then retry."
             action={
-              <Button size="sm" variant="outline" onClick={refresh}>
+              <Button onClick={refresh}>
                 <RefreshCw /> Retry
               </Button>
             }

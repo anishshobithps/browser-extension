@@ -2,15 +2,9 @@ import { useState } from "react";
 import { Check, LayoutGrid, Minus, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { WIDGETS, WIDGET_CATEGORIES, WIDGET_TYPES, type WidgetType } from "@/lib/widgets";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { Button } from "@ui-sdk/react/button";
+import { Drawer, DrawerTrigger } from "@ui-sdk/react/drawer";
+import { SidePanel } from "@/components/shared/side-panel";
 
 /**
  * The full widget catalog — every widget, grouped by category, each already
@@ -29,23 +23,21 @@ export function WidgetPicker({
   const [open, setOpen] = useState(false);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button size="sm" variant="outline" className="no-drag">
-          <LayoutGrid /> Widgets
-        </Button>
-      </SheetTrigger>
-      <SheetContent side="right" className="w-full gap-0 sm:max-w-sm">
-        <SheetHeader className="border-b">
-          <SheetTitle className="font-display tracking-tight">Widgets</SheetTitle>
-          <SheetDescription>
+    <Drawer side="end" open={open} onOpenChange={setOpen}>
+      <DrawerTrigger className="no-drag">
+        <LayoutGrid aria-hidden="true" /> Widgets
+      </DrawerTrigger>
+      <SidePanel
+        title="Widgets"
+        description={
+          <>
             <span className="font-mono tabular-nums">{placed.size}</span> of{" "}
             <span className="font-mono tabular-nums">{WIDGET_TYPES.length}</span> on
             your dashboard.
-          </SheetDescription>
-        </SheetHeader>
-
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          </>
+        }
+      >
+        <div className="p-3">
           <div className="space-y-6">
             {WIDGET_CATEGORIES.map(({ id, label }) => {
               const types = WIDGET_TYPES.filter((t) => WIDGETS[t].category === id);
@@ -63,7 +55,7 @@ export function WidgetPicker({
                       return (
                         <li key={type}>
                           <div
-                            className="group flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors duration-150 ease-out hover:bg-accent/50"
+                            className="group flex w-full items-center gap-3 rounded-lg border p-3 text-start transition-colors duration-150 ease-out hover:bg-accent/50"
                           >
                             <span
                               className={cn(
@@ -83,9 +75,7 @@ export function WidgetPicker({
                             </span>
                             {on ? (
                               <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
+                                data-variant="ghost"
                                 className="shrink-0 text-muted-foreground hover:text-destructive"
                                 onClick={() => onRemove(type)}
                               >
@@ -93,9 +83,6 @@ export function WidgetPicker({
                               </Button>
                             ) : (
                               <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
                                 className="shrink-0"
                                 onClick={() => onAdd(type)}
                               >
@@ -118,7 +105,7 @@ export function WidgetPicker({
             </p>
           )}
         </div>
-      </SheetContent>
-    </Sheet>
+      </SidePanel>
+    </Drawer>
   );
 }
