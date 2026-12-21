@@ -53,6 +53,7 @@ jobs:
           name: extension-${{ matrix.browser }}
           path: .output/*.zip
           if-no-files-found: error
+          include-hidden-files: true
 
   release:
     if: success() && startsWith(github.ref, 'refs/tags/v')

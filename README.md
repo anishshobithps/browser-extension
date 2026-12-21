@@ -50,6 +50,38 @@ connect WakaTime, and export or import a backup.
 
 ## Install
 
+### From a release
+
+Download the zip for your browser from the
+[latest release](https://github.com/anishshobithps/browser-extension/releases/latest).
+
+**Chrome, Brave, Edge or another Chromium browser**
+
+1. Download `browser-extension-<version>-chrome.zip` and unzip it into a folder
+   you will keep. The browser loads the extension from that folder, so deleting
+   it removes the extension.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the unzipped folder.
+4. Open a new tab.
+
+To update, unzip the new release over the same folder and click the reload
+button on the extension's card.
+
+**Firefox**
+
+1. Download `browser-extension-<version>-firefox.zip`. Keep it zipped.
+2. Open `about:debugging`, choose **This Firefox**, then
+   **Load Temporary Add-on**.
+3. Pick the zip file and open a new tab.
+
+Firefox removes temporary add-ons when it restarts, so repeat these steps after
+each restart. The release build is not signed by Mozilla, which Firefox needs
+before it will install an add-on for good. The
+`browser-extension-<version>-sources.zip` file holds the source code that
+Mozilla asks for when an add-on is submitted for signing.
+
+### From source
+
 You need [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io).
 
 ```bash
@@ -118,6 +150,11 @@ Playwright's Chromium:
 ```bash
 pnpm exec playwright install chromium
 ```
+
+To publish a release, set `version` in `package.json`, commit, and push a tag
+that matches it, such as `v1.0.0`. CI type-checks, runs the unit tests, builds
+both browsers, and attaches the zips to a GitHub release only when every step
+passes.
 
 ## How it fits together
 
